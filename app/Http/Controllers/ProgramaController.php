@@ -336,10 +336,8 @@ class ProgramaController extends Controller
     private function mensajeDeGuardado(Programa $programa, string $accion): string
     {
         $asignados = $programa->modulosAsignados();
-        $faltan = $programa->cantidad_modulos - $asignados;
 
-        return "Programa {$accion} con {$asignados} módulo(s)."
-            .($faltan > 0 ? " Le faltan {$faltan}: agrégalos aquí mismo, a la derecha." : '');
+        return "Programa {$accion} con {$asignados} módulo(s).";
     }
 
     /** Deja los ordenes como 1,2,3... sin huecos. */

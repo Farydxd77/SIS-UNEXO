@@ -14,7 +14,7 @@
         <div>
             <strong>Siguiente paso: completar los módulos.</strong>
             Tiene {{ $asignados }} de {{ $programa->cantidad_modulos }}; {{ $faltan === 1 ? 'falta 1' : "faltan {$faltan}" }}.
-            {{ ($enEdicion ?? false) ? 'Agrégalos aquí abajo, a la derecha, y guarda.' : 'Cuando estén todos podrás abrir el programa.' }}
+            {{ ($enEdicion ?? false) ? 'Haz clic en los módulos disponibles de abajo y guarda.' : 'Cuando estén todos podrás abrir el programa.' }}
         </div>
         @unless ($enEdicion ?? false)
             <a href="{{ route('programas.edit', $programa) }}" class="btn btn-sm btn-unexo">

@@ -377,7 +377,7 @@ class CatalogoTest extends TestCase
         $this->get(route('programas.create'))->assertOk()->assertSee('Nuevo programa');
         $this->get(route('programas.show', $programa))->assertOk()->assertSee('Programa Visible');
         $this->get(route('programas.edit', $programa))->assertOk()->assertSee('Programa Visible');
-        $this->get(route('programas.edit', $programa))->assertSee('Crear módulo nuevo');
+        $this->get(route('programas.edit', $programa))->assertSee('Módulos disponibles');
         $this->get(route('programas.estructura', $programa))->assertRedirect(route('programas.edit', $programa));
     }
 

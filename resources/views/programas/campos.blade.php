@@ -1,5 +1,5 @@
 <div class="row">
-    <div class="col-md-3 mb-3">
+    <div class="col-md-4 mb-3">
         <label for="codigo" class="form-label">Código <span class="text-danger">*</span></label>
         <input type="text" name="codigo" id="codigo" required
                value="{{ old('codigo', $programa->codigo ?? '') }}"
@@ -8,7 +8,7 @@
         <div class="form-text">Ej: DAE-2025</div>
     </div>
 
-    <div class="col-md-9 mb-3">
+    <div class="col-md-8 mb-3">
         <label for="nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
         <input type="text" name="nombre" id="nombre" required
                value="{{ old('nombre', $programa->nombre ?? '') }}"

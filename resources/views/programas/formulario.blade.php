@@ -13,24 +13,19 @@
 
         <div class="row g-3">
             {{-- Izquierda: datos del programa --}}
-            <div class="col-lg-6">
+            <div class="col-xl-4 col-lg-5">
                 <div class="card shadow-sm h-100">
-                    <div class="card-header bg-white fw-semibold">
-                        <span class="badge text-bg-dark me-1">1</span> Datos del programa
-                    </div>
+                    <div class="card-header bg-white fw-semibold">Datos del programa</div>
                     <div class="card-body">
                         @include('programas.campos')
                     </div>
                 </div>
             </div>
 
-            {{-- Derecha: modulos del programa, existentes o nuevos --}}
-            <div class="col-lg-6">
+            {{-- Derecha: todos los modulos a la vista; un clic los pasa al programa --}}
+            <div class="col-xl-8 col-lg-7">
                 <div class="card shadow-sm h-100">
-                    <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
-                        <span><span class="badge text-bg-dark me-1">2</span> Módulos del programa</span>
-                        <span class="badge text-bg-light border" id="modulos-contador">0 módulos</span>
-                    </div>
+                    <div class="card-header bg-white fw-semibold">Módulos del programa</div>
                     <div class="card-body">
                         @if ($errors->has('modulos') || $errors->has('modulos.*'))
                             <div class="alert alert-danger small">
@@ -42,64 +37,58 @@
                             </div>
                         @endif
 
-                        <ol class="list-group mb-3" id="modulos-lista"></ol>
-                        <div class="text-secondary small text-center border py-3 mb-3" id="modulos-vacio">
-                            Todavía no agregaste módulos. Crea uno nuevo o elige uno que ya exista.
-                            <br>Puedes guardar y seguir agregando después, en esta misma pantalla.
-                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="fw-semibold mb-1">Módulos disponibles</div>
+                                <div class="small text-secondary mb-2">Haz clic en un módulo para agregarlo al programa.</div>
+                                <input type="search" id="existente-filtro" class="form-control mb-2"
+                                       placeholder="Buscar por nombre o código..." aria-label="Buscar módulos disponibles">
+                                <div class="list-group overflow-auto" id="existente-lista" style="max-height: 360px"></div>
+                                <div class="text-secondary small text-center border py-3 d-none" id="existente-vacio">
+                                    No hay módulos disponibles con ese nombre. Créalo aquí abajo.
+                                </div>
+                            </div>
 
-                        <ul class="nav nav-pills gap-2 mb-3" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#panel-nuevo" role="tab">
-                                    <i class="bi bi-plus-lg me-1"></i>Crear módulo nuevo
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#panel-existente" role="tab">
-                                    <i class="bi bi-search me-1"></i>Elegir uno existente
-                                </button>
-                            </li>
-                        </ul>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-semibold">En este programa</span>
+                                    <span class="badge text-bg-dark" id="modulos-contador">0 módulos</span>
+                                </div>
+                                <div class="small text-secondary mb-2">En el orden en que se dictan. Usa las flechas para ordenar.</div>
+                                <ol class="list-group overflow-auto" id="modulos-lista" style="max-height: 410px"></ol>
+                                <div class="text-secondary small text-center border py-4" id="modulos-vacio">
+                                    <i class="bi bi-arrow-left me-1"></i>Todavía no tiene módulos.
+                                    <br>Haz clic en los de la izquierda para agregarlos.
+                                </div>
+                            </div>
 
-                        <div class="tab-content">
                             {{-- Sin atributo name: estos campos los lee el script, no viajan sueltos. --}}
-                            <div class="tab-pane fade show active" id="panel-nuevo" role="tabpanel">
-                                <div class="row g-2">
-                                    <div class="col-sm-4">
+                            <div class="col-12 border-top pt-3">
+                                <div class="fw-semibold mb-2"><i class="bi bi-plus-circle me-1"></i>¿El módulo no existe todavía? Créalo aquí mismo</div>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-2 col-sm-4">
                                         <label for="nuevo-codigo" class="form-label small mb-1">Código</label>
                                         <input type="text" id="nuevo-codigo" class="form-control text-uppercase" maxlength="50" placeholder="SQL-01">
                                     </div>
-                                    <div class="col-sm-8">
+                                    <div class="col-md-4 col-sm-8">
                                         <label for="nuevo-nombre" class="form-label small mb-1">Nombre</label>
                                         <input type="text" id="nuevo-nombre" class="form-control" maxlength="255" placeholder="SQL para análisis de datos">
                                     </div>
-                                    <div class="col-sm-4">
+                                    <div class="col-md-2 col-sm-4">
                                         <label for="nuevo-horas" class="form-label small mb-1">Horas</label>
                                         <input type="number" id="nuevo-horas" class="form-control" min="1" placeholder="24">
                                     </div>
-                                    <div class="col-sm-4">
+                                    <div class="col-md-2 col-sm-4">
                                         <label for="nuevo-precio" class="form-label small mb-1">Precio (Bs)</label>
                                         <input type="number" id="nuevo-precio" class="form-control" min="0" step="0.01" placeholder="700">
                                     </div>
-                                    <div class="col-sm-4 d-flex align-items-end">
-                                        <button type="button" class="btn btn-outline-primary w-100" id="nuevo-agregar">
-                                            <i class="bi bi-plus-lg me-1"></i>Agregar
+                                    <div class="col-md-2 col-sm-4">
+                                        <button type="button" class="btn btn-outline-primary w-100 text-nowrap" id="nuevo-agregar">
+                                            <i class="bi bi-plus-lg me-1"></i>Crear y agregar
                                         </button>
                                     </div>
                                 </div>
                                 <div class="text-danger small mt-2 d-none" id="nuevo-error" role="alert"></div>
-                                <div class="form-text">
-                                    La descripción y el temario del módulo los completas después, desde Módulos.
-                                </div>
-                            </div>
-
-                            <div class="tab-pane fade" id="panel-existente" role="tabpanel">
-                                <input type="search" id="existente-filtro" class="form-control mb-2"
-                                       placeholder="Filtrar por nombre o código..." aria-label="Filtrar módulos existentes">
-                                <div class="list-group overflow-auto" id="existente-lista" style="max-height: 260px"></div>
-                                <div class="text-secondary small text-center py-3 d-none" id="existente-vacio">
-                                    No hay módulos que coincidan. Créalo en la otra pestaña.
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -276,7 +265,7 @@
                 } else if (!(Number(item.precio) >= 0)) {
                     problema = 'El precio no puede ser negativo.';
                 } else if (catalogo.some((m) => m.codigo.toUpperCase() === item.codigo)) {
-                    problema = 'Ya existe un módulo con el código ' + item.codigo + '. Búscalo en "Elegir uno existente".';
+                    problema = 'Ya existe un módulo con el código ' + item.codigo + '. Búscalo en "Módulos disponibles".';
                 } else if (elegidos.some((m) => !m.id && m.codigo === item.codigo)) {
                     problema = 'Ya agregaste un módulo nuevo con el código ' + item.codigo + '.';
                 }
@@ -315,7 +304,6 @@
             form.addEventListener('submit', (evento) => {
                 if (hayNuevoAMedias() && !agregarNuevo()) {
                     evento.preventDefault();
-                    bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#panel-nuevo"]')).show();
                     nuevo.codigo.scrollIntoView({ block: 'center' });
                 }
             });
