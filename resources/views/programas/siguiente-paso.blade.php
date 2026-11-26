@@ -12,8 +12,8 @@
 @if ($estado === \App\Enums\EstadoComercial::Borrador && $faltan > 0)
     <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <strong>Siguiente paso: completar los módulos.</strong>
-            Tiene {{ $asignados }} de {{ $programa->cantidad_modulos }}; {{ $faltan === 1 ? 'falta 1' : "faltan {$faltan}" }}.
+            <strong>Siguiente paso: agregar los módulos.</strong>
+            {{ $asignados === 0 ? 'Todavía no tiene ninguno; necesita al menos uno.' : "Tiene {$asignados} de {$programa->cantidad_modulos}." }}
             {{ ($enEdicion ?? false) ? 'Haz clic en los módulos disponibles de abajo y guarda.' : 'Cuando estén todos podrás abrir el programa.' }}
         </div>
         @unless ($enEdicion ?? false)
@@ -26,7 +26,7 @@
     <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <strong>Siguiente paso: abrir el programa.</strong>
-            Ya tiene sus {{ $asignados }} módulos. Al abrirlo aparece en la oferta y puedes crearle cohortes.
+            Ya tiene sus {{ $asignados }} módulos. Al abrirlo se abren también sus módulos y ya puedes crearle cohortes.
         </div>
         <form action="{{ route('programas.estado', $programa) }}" method="POST" class="m-0">
             @csrf

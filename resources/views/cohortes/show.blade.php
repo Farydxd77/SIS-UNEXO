@@ -16,11 +16,41 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('cohortes.asignar', $cohorte) }}" class="btn btn-primary"><i class="bi bi-person-video3 me-1"></i>Asignar docentes y Meet</a>
-            <a href="{{ route('matriculas.create') }}" class="btn btn-outline-success">Inscribir alumno</a>
+            <a href="{{ route('matriculas.create', ['cohorte' => $cohorte->id]) }}" class="btn btn-outline-success">Inscribir alumno</a>
             <a href="{{ route('cohortes.edit', $cohorte) }}" class="btn btn-outline-primary">Editar</a>
             <a href="{{ route('cohortes.index') }}" class="btn btn-outline-secondary">Volver</a>
         </div>
     </div>
+
+    {{-- Que sigue en esta cohorte, con el boton para hacerlo. --}}
+    @unless ($cohorte->estado->esHistorico())
+        @php
+            $totalGrupos = $cohorte->grupos->count();
+        @endphp
+        @if ($gruposListos < $totalGrupos)
+            <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>Siguiente paso: asignar docentes y horarios.</strong>
+                    {{ $gruposListos }} de {{ $totalGrupos }} grupos están listos. Se completan todos en una sola pantalla.
+                </div>
+                <a href="{{ route('cohortes.asignar', $cohorte) }}" class="btn btn-sm btn-unexo">
+                    <i class="bi bi-person-video3 me-1"></i>Asignar ahora
+                </a>
+            </div>
+        @elseif ($cohorte->estado === \App\Enums\EstadoCohorte::Planificado)
+            <div class="alert alert-info">
+                <strong>Siguiente paso: pasarla a "En convocatoria".</strong>
+                Todos los grupos tienen docente y horario. Usa el botón de "Estado de la cohorte", a la derecha, para empezar a inscribir.
+            </div>
+        @else
+            <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div><strong>Lista para inscribir.</strong> Los alumnos que inscribas entran a todos los módulos de esta cohorte.</div>
+                <a href="{{ route('matriculas.create', ['cohorte' => $cohorte->id]) }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-person-plus me-1"></i>Inscribir alumno
+                </a>
+            </div>
+        @endif
+    @endunless
 
     <div class="row g-3">
         <div class="col-lg-8">

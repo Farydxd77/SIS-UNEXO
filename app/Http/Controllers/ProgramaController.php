@@ -58,7 +58,7 @@ class ProgramaController extends Controller
         $datos = $request->validated();
 
         $programa = DB::transaction(function () use ($datos) {
-            $programa = Programa::create(Arr::except($datos, ['modulos', 'modulos_enviados']));
+            $programa = Programa::create($this->datosDelPrograma($datos) + ['cantidad_modulos' => 1]);
             $this->guardarModulos($programa, $datos['modulos'] ?? []);
 
             return $programa;
@@ -120,7 +120,7 @@ class ProgramaController extends Controller
         }
 
         DB::transaction(function () use ($programa, $datos, $sincronizarModulos) {
-            $programa->update(Arr::except($datos, ['modulos', 'modulos_enviados']));
+            $programa->update($this->datosDelPrograma($datos));
 
             if ($sincronizarModulos) {
                 $this->guardarModulos($programa, $datos['modulos'] ?? []);
@@ -286,9 +286,63 @@ class ProgramaController extends Controller
             return back()->with('error', 'No se puede volver a borrador: el programa ya tiene cohortes abiertas.');
         }
 
-        $programa->update(['estado_comercial' => $destino]);
+        $modulosAbiertos = 0;
 
-        return back()->with('exito', "Programa ahora en estado {$destino->etiqueta()}.");
+        if ($destino === EstadoComercial::Abierto) {
+            // Al abrir el programa se abren tambien sus modulos en borrador:
+            // sin eso no se podria crear la cohorte (RN 3.2).
+            $enBorrador = $programa->modulos()
+                ->where('estado_comercial', EstadoComercial::Borrador)
+                ->get();
+
+            $incompletos = $enBorrador->reject(fn (Modulo $modulo) => $modulo->datosCompletos());
+
+            if ($incompletos->isNotEmpty()) {
+                return back()->with(
+                    'error',
+                    'No se puede abrir el programa: a estos módulos les faltan datos (horas o precio): '
+                    .$incompletos->pluck('nombre')->join(', ').'.'
+                );
+            }
+
+            $modulosAbiertos = $enBorrador->count();
+        }
+
+        DB::transaction(function () use ($programa, $destino, $modulosAbiertos) {
+            $programa->update(['estado_comercial' => $destino]);
+
+            if ($modulosAbiertos > 0) {
+                Modulo::whereIn('id', $programa->modulos()->select('modulos.id'))
+                    ->where('estado_comercial', EstadoComercial::Borrador)
+                    ->update(['estado_comercial' => EstadoComercial::Abierto]);
+            }
+        });
+
+        return back()->with(
+            'exito',
+            "Programa ahora en estado {$destino->etiqueta()}."
+            .($modulosAbiertos > 0 ? " También se abrieron {$modulosAbiertos} módulo(s) que estaban en borrador." : '')
+        );
+    }
+
+    /**
+     * Los campos propios del programa. Cuando el formulario envia la lista de
+     * modulos, cantidad_modulos se deduce de ella: ya no se escribe a mano.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, mixed>
+     */
+    private function datosDelPrograma(array $datos): array
+    {
+        $programa = Arr::except($datos, ['modulos', 'modulos_enviados']);
+
+        if (! empty($datos['modulos_enviados'])) {
+            $programa['cantidad_modulos'] = max(1, count($datos['modulos'] ?? []));
+        } elseif (! isset($programa['cantidad_modulos'])) {
+            unset($programa['cantidad_modulos']);
+        }
+
+        return $programa;
     }
 
     /**

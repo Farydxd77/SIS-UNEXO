@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EstadoCohorte;
 use App\Enums\EstadoComercial;
+use App\Enums\EstadoGrupo;
 use App\Enums\EstadoMatricula;
 use App\Enums\ResultadoMatricula;
 use App\Models\Cohorte;
@@ -99,6 +100,35 @@ class DashboardTest extends TestCase
             ->assertSee('Mis grupos')
             ->assertSee('Módulo Mio')
             ->assertDontSee('Módulo Ajeno');
+    }
+
+    public function test_el_docente_ve_primero_lo_actual_y_sin_meet_en_lo_ya_cerrado(): void
+    {
+        $docente = $this->usuarioCon($this->rolDocente);
+
+        Grupo::factory()->create([
+            'modulo_id' => Modulo::factory()->create(['nombre' => 'Módulo Terminado'])->id,
+            'docente_id' => $docente->id,
+            'estado' => EstadoGrupo::Finalizado,
+            'fecha_inicio' => '2026-01-05',
+            'fecha_fin' => '2026-02-01',
+            'enlace_meet' => 'https://meet.google.com/sala-cerrada',
+        ]);
+        Grupo::factory()->create([
+            'modulo_id' => Modulo::factory()->create(['nombre' => 'Módulo En Marcha'])->id,
+            'docente_id' => $docente->id,
+            'estado' => EstadoGrupo::EnCurso,
+            'fecha_inicio' => '2026-11-02',
+            'fecha_fin' => '2026-11-29',
+            'enlace_meet' => 'https://meet.google.com/sala-abierta',
+        ]);
+
+        $this->actingAs($docente)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder(['Grupos actuales', 'Módulo En Marcha', 'Grupos anteriores', 'Módulo Terminado'])
+            ->assertSee('https://meet.google.com/sala-abierta')
+            ->assertDontSee('https://meet.google.com/sala-cerrada');
     }
 
     public function test_el_estudiante_ve_su_avance(): void

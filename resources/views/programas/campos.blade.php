@@ -25,17 +25,9 @@
     <div class="form-text">Opcional. Es el texto que verán los interesados en la oferta.</div>
 </div>
 
+{{-- La cantidad de modulos ya no se escribe: se cuenta sola de la lista. --}}
 <div class="row">
-    <div class="col-md-6 mb-3">
-        <label for="cantidad_modulos" class="form-label">Cantidad de módulos <span class="text-danger">*</span></label>
-        <input type="number" name="cantidad_modulos" id="cantidad_modulos" min="1" required
-               value="{{ old('cantidad_modulos', $programa->cantidad_modulos ?? '') }}"
-               class="form-control @error('cantidad_modulos') is-invalid @enderror">
-        @error('cantidad_modulos') <div class="invalid-feedback">{{ $message }}</div> @enderror
-        <div class="form-text">Cuántos módulos tendrá en total. El programa se puede abrir cuando estén todos.</div>
-    </div>
-
-    <div class="col-md-6 mb-3">
+    <div class="col-md-8 mb-3">
         <label for="precio_contado" class="form-label">Precio al contado <span class="text-danger">*</span></label>
         <div class="input-group">
             <span class="input-group-text">Bs</span>

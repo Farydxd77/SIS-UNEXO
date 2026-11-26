@@ -18,7 +18,8 @@ class StoreProgramaRequest extends FormRequest
             'codigo' => ['required', 'string', 'max:50', 'unique:programas,codigo'],
             'nombre' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string'],
-            'cantidad_modulos' => ['required', 'integer', 'min:1', 'max:50'],
+            // Opcional: la pantalla ya no lo pide, se deduce de la lista de modulos.
+            'cantidad_modulos' => ['nullable', 'integer', 'min:1', 'max:50'],
             'precio_contado' => ['required', 'numeric', 'min:0'],
             // Modulos armados en la misma pantalla, en orden: cada elemento es
             // un modulo existente (id) o uno nuevo (codigo, nombre, horas, precio).

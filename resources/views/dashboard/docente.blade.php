@@ -7,15 +7,31 @@
     <h2 class="text-unexo mb-1">Mis grupos</h2>
     <p class="text-secondary">Solo ves los grupos que tienes asignados.</p>
 
-    @if ($porCalificar->isNotEmpty())
-        <div class="alert alert-warning">
-            <strong>Tienes notas pendientes de cargar:</strong>
-            {{ $porCalificar->map(fn ($g) => $g->nombre_completo.' ('.$g->pendientes_count.' alumnos)')->join(', ') }}
+    @foreach ($porCalificar as $pendiente)
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong>Tienes notas pendientes:</strong>
+                {{ $pendiente->nombre_completo }} ({{ $pendiente->pendientes_count }} alumnos)
+            </div>
+            <a href="{{ route('grupos.notas.edit', $pendiente) }}" class="btn btn-sm btn-unexo">
+                <i class="bi bi-pencil-square me-1"></i>Cargar notas
+            </a>
+        </div>
+    @endforeach
+
+    @if ($gruposActuales->isEmpty() && $gruposAnteriores->isEmpty())
+        <div class="card shadow-sm">
+            <div class="card-body text-center text-secondary py-5">
+                Todavía no tienes grupos asignados.
+            </div>
         </div>
     @endif
 
+    @foreach ([['Grupos actuales y próximos', $gruposActuales], ['Grupos anteriores', $gruposAnteriores]] as [$tituloSeccion, $grupos])
+    @continue($grupos->isEmpty())
+    <h5 class="mt-4 mb-3">{{ $tituloSeccion }}</h5>
     <div class="row g-3">
-        @forelse ($grupos as $grupo)
+        @foreach ($grupos as $grupo)
             <div class="col-md-6 col-xl-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -43,7 +59,7 @@
                         </dl>
 
                         {{-- RN 3.9: el docente del grupo si puede ver el enlace. --}}
-                        @if ($grupo->puedeVerEnlaceMeet(auth()->user()) && $grupo->enlace_meet)
+                        @if ($grupo->puedeVerEnlaceMeet(auth()->user()) && $grupo->enlace_meet && ! in_array($grupo->estado, \App\Enums\EstadoGrupo::cerrados(), true))
                             <a href="{{ $grupo->enlace_meet }}" target="_blank" rel="noopener"
                                class="btn btn-sm btn-unexo w-100 mt-3">Entrar a la clase (Meet)</a>
                         @endif
@@ -57,15 +73,8 @@
                     </div>
                 </div>
             </div>
-        @empty
-            <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-body text-center text-secondary py-5">
-                        Todavía no tienes grupos asignados.
-                    </div>
-                </div>
-            </div>
-        @endforelse
+        @endforeach
     </div>
+    @endforeach
 
 @endsection

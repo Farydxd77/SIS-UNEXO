@@ -356,6 +356,33 @@ class CatalogoTest extends TestCase
         $this->assertSame(EstadoComercial::Abierto, $programa->fresh()->estado_comercial);
     }
 
+    public function test_abrir_el_programa_abre_tambien_sus_modulos_en_borrador(): void
+    {
+        $programa = Programa::factory()->create(['cantidad_modulos' => 1, 'estado_comercial' => EstadoComercial::Borrador]);
+        $propio = Modulo::factory()->create(['estado_comercial' => EstadoComercial::Borrador]);
+        $ajeno = Modulo::factory()->create(['estado_comercial' => EstadoComercial::Borrador]);
+        $programa->modulos()->attach($propio->id, ['orden' => 1]);
+
+        $this->patch(route('programas.estado', $programa), ['estado_comercial' => 'abierto'])
+            ->assertSessionHas('exito');
+
+        $this->assertSame(EstadoComercial::Abierto, $propio->fresh()->estado_comercial);
+        $this->assertSame(EstadoComercial::Borrador, $ajeno->fresh()->estado_comercial);
+    }
+
+    public function test_no_se_abre_el_programa_si_un_modulo_en_borrador_esta_incompleto(): void
+    {
+        $programa = Programa::factory()->create(['cantidad_modulos' => 1, 'estado_comercial' => EstadoComercial::Borrador]);
+        $incompleto = Modulo::factory()->create(['horas' => 0, 'estado_comercial' => EstadoComercial::Borrador]);
+        $programa->modulos()->attach($incompleto->id, ['orden' => 1]);
+
+        $this->patch(route('programas.estado', $programa), ['estado_comercial' => 'abierto'])
+            ->assertSessionHas('error');
+
+        $this->assertSame(EstadoComercial::Borrador, $programa->fresh()->estado_comercial);
+        $this->assertSame(EstadoComercial::Borrador, $incompleto->fresh()->estado_comercial);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Las pantallas cargan

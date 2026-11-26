@@ -440,6 +440,27 @@ class MatriculaNotaTest extends TestCase
         $this->get(route('matriculas.create', ['documento' => $this->alumno->documento]))->assertOk()->assertSee('ya está registrado');
     }
 
+    public function test_al_inscribir_se_puede_buscar_a_la_persona_por_nombre(): void
+    {
+        $buscada = User::factory()->create(['name' => 'Zulema', 'apellidos' => 'Quiroga Vidal', 'documento' => '70000111']);
+        User::factory()->create(['name' => 'Otra', 'apellidos' => 'Persona Distinta', 'documento' => '70000222']);
+
+        $this->actingAs($this->admin)
+            ->get(route('matriculas.create', ['buscar' => 'zulema quiroga']))
+            ->assertOk()
+            ->assertSee('Zulema Quiroga Vidal')
+            ->assertSee(route('matriculas.create', ['documento' => $buscada->documento]))
+            ->assertDontSee('Persona Distinta');
+    }
+
+    public function test_buscar_un_documento_exacto_pasa_directo_a_la_inscripcion(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('matriculas.create', ['buscar' => $this->alumno->documento]))
+            ->assertOk()
+            ->assertSee('ya está registrado');
+    }
+
     public function test_el_docente_no_puede_matricular(): void
     {
         $this->actingAs($this->docente)->get(route('matriculas.create'))->assertForbidden();

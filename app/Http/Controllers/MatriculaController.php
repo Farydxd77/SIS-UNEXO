@@ -55,14 +55,41 @@ class MatriculaController extends Controller
     }
 
     /**
-     * Paso 1: buscar la persona por documento.
+     * Paso 1: buscar la persona por nombre o documento.
      * Paso 2: elegir grupo o cohorte y aceptar los requisitos.
      */
     public function create(Request $request): View
     {
         $documento = trim((string) $request->query('documento'));
+        $buscar = trim((string) $request->query('buscar'));
+        $candidatos = collect();
+
+        if ($documento === '' && $buscar !== '') {
+            if (User::where('documento', $buscar)->exists()) {
+                // Escribio un documento exacto: se pasa directo al paso 2.
+                $documento = $buscar;
+            } else {
+                // Cada palabra debe aparecer en el nombre, los apellidos o el documento.
+                $candidatos = User::query()
+                    ->where(function ($query) use ($buscar) {
+                        foreach (preg_split('/\s+/', $buscar) as $palabra) {
+                            $query->where(fn ($sub) => $sub
+                                ->whereLike('name', "%{$palabra}%")
+                                ->orWhereLike('apellidos', "%{$palabra}%")
+                                ->orWhereLike('documento', "%{$palabra}%"));
+                        }
+                    })
+                    ->orderBy('apellidos')
+                    ->orderBy('name')
+                    ->limit(10)
+                    ->get();
+            }
+        }
 
         return view('matriculas.create', [
+            'buscar' => $buscar,
+            'candidatos' => $candidatos,
+            'cohortePreseleccionada' => $request->query('cohorte'),
             'documento' => $documento,
             'persona' => $documento !== '' ? User::where('documento', $documento)->first() : null,
             'grupos' => Grupo::with(['modulo', 'horarios', 'cohorte'])

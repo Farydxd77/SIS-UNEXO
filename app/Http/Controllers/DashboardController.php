@@ -115,11 +115,18 @@ class DashboardController extends Controller
     {
         $usuario = auth()->user();
 
+        // Primero lo que dicta ahora o esta por empezar; lo ya cerrado, aparte.
+        [$anteriores, $actuales] = Grupo::with(['modulo', 'cohorte', 'horarios'])
+            ->delDocente($usuario->id)
+            ->orderBy('fecha_inicio')
+            ->get()
+            ->partition(fn (Grupo $grupo) => in_array($grupo->estado, EstadoGrupo::cerrados(), true));
+
         return view('dashboard.docente', [
-            'grupos' => Grupo::with(['modulo', 'cohorte', 'horarios'])
-                ->delDocente($usuario->id)
-                ->orderBy('fecha_inicio')
-                ->get(),
+            'gruposActuales' => $actuales
+                ->sortBy(fn (Grupo $grupo) => $grupo->estado === EstadoGrupo::EnCurso ? 0 : 1)
+                ->values(),
+            'gruposAnteriores' => $anteriores->sortByDesc('fecha_inicio')->values(),
             'porCalificar' => Grupo::with('modulo')
                 ->delDocente($usuario->id)
                 ->whereIn('estado', [EstadoGrupo::EnCurso->value, EstadoGrupo::Finalizado->value])

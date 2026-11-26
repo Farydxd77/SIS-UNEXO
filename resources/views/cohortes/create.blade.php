@@ -26,7 +26,7 @@
                                 @foreach ($programas as $programa)
                                     <option value="{{ $programa->id }}" @selected(old('programa_id', request('programa')) == $programa->id)>
                                         {{ $programa->codigo }} &middot; {{ $programa->nombre }}
-                                        ({{ $programa->modulos_count }} de {{ $programa->cantidad_modulos }} módulos)
+                                        ({{ $programa->modulos_count }} módulos)
                                     </option>
                                 @endforeach
                             </select>

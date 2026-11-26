@@ -57,7 +57,7 @@
                             <td>
                                 @php($completa = $programa->modulos_count >= $programa->cantidad_modulos)
                                 <span class="badge text-bg-{{ $completa ? 'success' : 'warning' }}">
-                                    {{ $programa->modulos_count }} de {{ $programa->cantidad_modulos }} módulos
+                                    {{ $completa ? "{$programa->modulos_count} módulos" : "{$programa->modulos_count} de {$programa->cantidad_modulos} módulos" }}
                                 </span>
                             </td>
                             <td class="text-end">Bs {{ number_format($programa->precio_contado, 2) }}</td>

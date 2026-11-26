@@ -7,17 +7,48 @@
     <div class="row justify-content-center">
         <div class="col-xl-8">
 
-            {{-- Paso 1: buscar a la persona por documento (RN 4.4). --}}
+            {{-- Paso 1: buscar a la persona por nombre o documento (RN 4.4). --}}
+            @php
+                $destinoElegido = array_filter(['grupo' => $grupoPreseleccionado, 'cohorte' => $cohortePreseleccionada]);
+            @endphp
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white"><h5 class="mb-0">1. Buscar persona por documento</h5></div>
+                <div class="card-header bg-white"><h5 class="mb-0">1. Buscar a la persona</h5></div>
                 <div class="card-body">
                     <form action="{{ route('matriculas.create') }}" method="GET" class="d-flex gap-2">
-                        @if ($grupoPreseleccionado)
-                            <input type="hidden" name="grupo" value="{{ $grupoPreseleccionado }}">
-                        @endif
-                        <input type="text" name="documento" class="form-control" placeholder="Número de documento" value="{{ $documento }}" required>
-                        <button type="submit" class="btn btn-secondary">Buscar</button>
+                        @foreach ($destinoElegido as $clave => $valor)
+                            <input type="hidden" name="{{ $clave }}" value="{{ $valor }}">
+                        @endforeach
+                        <input type="text" name="buscar" class="form-control" autofocus
+                               placeholder="Nombre, apellido o número de documento" value="{{ $buscar ?: $documento }}" required>
+                        <button type="submit" class="btn btn-secondary text-nowrap"><i class="bi bi-search me-1"></i>Buscar</button>
                     </form>
+
+                    @if ($documento === '' && $buscar !== '')
+                        <div class="list-group mt-3">
+                            @forelse ($candidatos as $candidato)
+                                <a href="{{ route('matriculas.create', ['documento' => $candidato->documento] + $destinoElegido) }}"
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+                                    <span>
+                                        <span class="fw-semibold">{{ $candidato->nombre_completo }}</span>
+                                        <span class="small text-secondary d-block">Documento {{ $candidato->documento }} &middot; {{ $candidato->email }}</span>
+                                    </span>
+                                    <span class="badge text-bg-primary">Elegir</span>
+                                </a>
+                            @empty
+                                <div class="list-group-item text-secondary small">No hay nadie registrado que coincida con "{{ $buscar }}".</div>
+                            @endforelse
+                        </div>
+
+                        <form action="{{ route('matriculas.create') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                            @foreach ($destinoElegido as $clave => $valor)
+                                <input type="hidden" name="{{ $clave }}" value="{{ $valor }}">
+                            @endforeach
+                            <label for="documento-nuevo" class="small mb-0">¿Es una persona nueva? Escribe su documento:</label>
+                            <input type="text" name="documento" id="documento-nuevo" class="form-control form-control-sm w-auto" required
+                                   value="{{ preg_match('/\d/', $buscar) ? $buscar : '' }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Registrarla e inscribirla</button>
+                        </form>
+                    @endif
                 </div>
             </div>
 
@@ -75,7 +106,9 @@
                                 </div>
                             @endif
 
-                            @php($tipo = old('tipo', 'grupo'))
+                            @php
+                                $tipo = old('tipo', $cohortePreseleccionada ? 'cohorte' : 'grupo');
+                            @endphp
                             <div class="mb-3">
                                 <span class="form-label d-block">Inscribir a</span>
                                 <div class="form-check form-check-inline">
@@ -116,7 +149,7 @@
                                     @foreach ($cohortes as $cohorte)
                                         <option value="{{ $cohorte->id }}"
                                                 data-requisitos="{{ json_encode($cohorte->grupos->mapWithKeys(fn ($g) => [$g->modulo->nombre => $g->modulo->requisitos])) }}"
-                                                @selected(old('cohorte_id') == $cohorte->id)>
+                                                @selected(old('cohorte_id', $cohortePreseleccionada) == $cohorte->id)>
                                             {{ $cohorte->nombre }} ({{ $cohorte->grupos->count() }} grupos)
                                         </option>
                                     @endforeach

@@ -118,7 +118,6 @@
             const lista = document.getElementById('modulos-lista');
             const vacio = document.getElementById('modulos-vacio');
             const contador = document.getElementById('modulos-contador');
-            const cantidad = document.getElementById('cantidad_modulos');
             const filtro = document.getElementById('existente-filtro');
             const listaExistentes = document.getElementById('existente-lista');
             const existentesVacio = document.getElementById('existente-vacio');
@@ -194,11 +193,6 @@
 
                 vacio.classList.toggle('d-none', elegidos.length > 0);
                 contador.textContent = elegidos.length + (elegidos.length === 1 ? ' módulo' : ' módulos');
-
-                // La cantidad declarada nunca queda por debajo de lo ya armado.
-                if (elegidos.length > 0 && (Number(cantidad.value) || 0) < elegidos.length) {
-                    cantidad.value = elegidos.length;
-                }
 
                 pintarExistentes();
             }
