@@ -11,7 +11,7 @@
             <p class="text-secondary mb-0">Hola, {{ auth()->user()->name }}. Este es el estado de UNEXO hoy, {{ now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('matriculas.create') }}" class="btn btn-danger"><i class="bi bi-person-plus me-1"></i>Inscribir alumno</a>
+            <a href="{{ route('matriculas.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Inscribir alumno</a>
             <a href="{{ route('cohortes.create') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar-plus me-1"></i>Nueva cohorte</a>
         </div>
     </div>

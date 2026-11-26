@@ -4,7 +4,13 @@
 
 @section('content')
 
-    <h2 class="text-unexo mb-4">Mis cursos</h2>
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Mi espacio</div>
+            <h2 class="text-unexo mb-1">Mis cursos</h2>
+            <p class="text-secondary mb-0">Todo lo que cursas y lo que impartes, en un solo lugar.</p>
+        </div>
+    </div>
 
     <div class="card">
         <div class="card-body">

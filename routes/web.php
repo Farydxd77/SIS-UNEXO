@@ -109,15 +109,9 @@ Route::middleware(['auth', 'password.cambiada'])->group(function () {
         Route::patch('programas/{programa}/estado', [ProgramaController::class, 'cambiarEstado'])
             ->name('programas.estado');
 
-        // Pantalla de estructura: asignar y ordenar los modulos del programa.
+        // Ruta antigua de la pantalla de estructura: redirige a la pantalla unica del programa.
         Route::get('programas/{programa}/estructura', [ProgramaController::class, 'estructura'])
             ->name('programas.estructura');
-        Route::post('programas/{programa}/modulos', [ProgramaController::class, 'agregarModulo'])
-            ->name('programas.modulos.agregar');
-        Route::delete('programas/{programa}/modulos/{modulo}', [ProgramaController::class, 'quitarModulo'])
-            ->name('programas.modulos.quitar');
-        Route::patch('programas/{programa}/modulos/{modulo}/mover', [ProgramaController::class, 'moverModulo'])
-            ->name('programas.modulos.mover');
 
         // MODULO 3 - Planificacion operativa
         Route::resource('cohortes', CohorteController::class)

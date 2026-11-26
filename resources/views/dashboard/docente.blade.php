@@ -4,8 +4,13 @@
 
 @section('content')
 
-    <h2 class="text-unexo mb-1">Mis grupos</h2>
-    <p class="text-secondary">Solo ves los grupos que tienes asignados.</p>
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Panel del docente</div>
+            <h2 class="text-unexo mb-1">Mis grupos</h2>
+            <p class="text-secondary mb-0">Solo ves los grupos que tienes asignados.</p>
+        </div>
+    </div>
 
     @foreach ($porCalificar as $pendiente)
         <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -61,7 +66,9 @@
                         {{-- RN 3.9: el docente del grupo si puede ver el enlace. --}}
                         @if ($grupo->puedeVerEnlaceMeet(auth()->user()) && $grupo->enlace_meet && ! in_array($grupo->estado, \App\Enums\EstadoGrupo::cerrados(), true))
                             <a href="{{ $grupo->enlace_meet }}" target="_blank" rel="noopener"
-                               class="btn btn-sm btn-unexo w-100 mt-3">Entrar a la clase (Meet)</a>
+                               class="btn btn-sm {{ $grupo->estado === \App\Enums\EstadoGrupo::EnCurso ? 'btn-unexo' : 'btn-outline-secondary' }} w-100 mt-3">
+                                <i class="bi bi-camera-video me-1"></i>Entrar a la clase (Meet)
+                            </a>
                         @endif
 
                         <div class="d-flex gap-2 mt-2">

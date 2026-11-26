@@ -4,10 +4,15 @@
 
 @section('content')
 
-    <h2 class="text-unexo mb-1">Área personal</h2>
-    <p class="text-secondary mb-4">
-        Mi avance académico &middot; {{ $matriculas->count() }} matrícula(s) &middot; {{ $aprobadas }} módulo(s) aprobado(s)
-    </p>
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Mi espacio</div>
+            <h2 class="text-unexo mb-1">Área personal</h2>
+            <p class="text-secondary mb-0">
+                Mi avance académico &middot; {{ $matriculas->count() }} matrícula(s) &middot; {{ $aprobadas }} módulo(s) aprobado(s)
+            </p>
+        </div>
+    </div>
 
     <div class="row g-4">
         <div class="col-xl-8">

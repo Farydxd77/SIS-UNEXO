@@ -264,66 +264,16 @@ class CatalogoTest extends TestCase
         $this->assertDatabaseMissing('modulos', ['codigo' => 'NUEVO-01']);
     }
 
-    public function test_se_agregan_modulos_al_programa_en_orden_creciente(): void
+    /** RN 2.2: un modulo no entra dos veces al mismo programa. */
+    public function test_no_se_guarda_el_programa_con_el_mismo_modulo_dos_veces(): void
     {
-        $programa = Programa::factory()->create(['cantidad_modulos' => 3]);
-        $a = Modulo::factory()->create(['nombre' => 'Excel']);
-        $b = Modulo::factory()->create(['nombre' => 'Power BI']);
-
-        $this->post(route('programas.modulos.agregar', $programa), ['modulo_id' => $a->id]);
-        $this->post(route('programas.modulos.agregar', $programa), ['modulo_id' => $b->id]);
-
-        $this->assertDatabaseHas('programa_modulo', ['programa_id' => $programa->id, 'modulo_id' => $a->id, 'orden' => 1]);
-        $this->assertDatabaseHas('programa_modulo', ['programa_id' => $programa->id, 'modulo_id' => $b->id, 'orden' => 2]);
-    }
-
-    /** RN 2.2: un modulo no se agrega dos veces al mismo programa. */
-    public function test_no_se_agrega_el_mismo_modulo_dos_veces(): void
-    {
-        $programa = Programa::factory()->create(['cantidad_modulos' => 2]);
         $modulo = Modulo::factory()->create();
 
-        $this->post(route('programas.modulos.agregar', $programa), ['modulo_id' => $modulo->id]);
-        $this->post(route('programas.modulos.agregar', $programa), ['modulo_id' => $modulo->id])
-            ->assertSessionHas('error');
+        $this->post(route('programas.store'), $this->datosPrograma([
+            'modulos' => [['id' => $modulo->id], ['id' => $modulo->id]],
+        ]))->assertSessionHasErrors('modulos.0.id');
 
-        $this->assertSame(1, $programa->modulos()->count());
-    }
-
-    /** RN 2.3: dos modulos no ocupan la misma posicion. */
-    public function test_mover_un_modulo_intercambia_el_orden(): void
-    {
-        $programa = Programa::factory()->create(['cantidad_modulos' => 3]);
-        $a = Modulo::factory()->create(['nombre' => 'Primero']);
-        $b = Modulo::factory()->create(['nombre' => 'Segundo']);
-
-        $programa->modulos()->attach($a->id, ['orden' => 1]);
-        $programa->modulos()->attach($b->id, ['orden' => 2]);
-
-        $this->patch(route('programas.modulos.mover', [$programa, $b]), ['direccion' => 'arriba'])
-            ->assertSessionHas('exito');
-
-        $this->assertDatabaseHas('programa_modulo', ['modulo_id' => $b->id, 'orden' => 1]);
-        $this->assertDatabaseHas('programa_modulo', ['modulo_id' => $a->id, 'orden' => 2]);
-    }
-
-    public function test_quitar_un_modulo_recompacta_el_orden(): void
-    {
-        $programa = Programa::factory()->create(['cantidad_modulos' => 3]);
-        $a = Modulo::factory()->create();
-        $b = Modulo::factory()->create();
-        $c = Modulo::factory()->create();
-
-        $programa->modulos()->attach($a->id, ['orden' => 1]);
-        $programa->modulos()->attach($b->id, ['orden' => 2]);
-        $programa->modulos()->attach($c->id, ['orden' => 3]);
-
-        $this->delete(route('programas.modulos.quitar', [$programa, $b]))->assertSessionHas('exito');
-
-        // Sin huecos: el tercero pasa a ser el segundo.
-        $this->assertDatabaseHas('programa_modulo', ['modulo_id' => $a->id, 'orden' => 1]);
-        $this->assertDatabaseHas('programa_modulo', ['modulo_id' => $c->id, 'orden' => 2]);
-        $this->assertDatabaseMissing('programa_modulo', ['modulo_id' => $b->id]);
+        $this->assertDatabaseMissing('programas', ['codigo' => 'PRG-01']);
     }
 
     /** RN 2.5: un programa NO puede abrirse con la estructura incompleta. */

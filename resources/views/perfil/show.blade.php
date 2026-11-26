@@ -7,7 +7,12 @@
     <div class="row justify-content-center">
         <div class="col-lg-8">
 
-            <h2 class="text-unexo mb-3">Mi perfil</h2>
+            <div class="encabezado-pagina">
+                <div>
+                    <div class="antetitulo">Mi cuenta</div>
+                    <h2 class="text-unexo mb-0">Mi perfil</h2>
+                </div>
+            </div>
 
             <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white fw-semibold">Datos oficiales</div>
