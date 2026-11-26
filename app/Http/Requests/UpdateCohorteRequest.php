@@ -25,7 +25,7 @@ class UpdateCohorteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nombre.required' => 'El nombre de la edicion es obligatorio.',
+            'nombre.required' => 'El nombre de la edición es obligatorio.',
         ];
     }
 }

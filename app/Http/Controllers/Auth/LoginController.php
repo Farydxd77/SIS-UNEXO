@@ -40,7 +40,7 @@ class LoginController extends Controller
             // Mensaje generico a proposito: no revelamos si el fallo fue el
             // correo, la contraseña o que la cuenta esta desactivada.
             throw ValidationException::withMessages([
-                'email' => 'Las credenciales no son correctas o la cuenta esta desactivada.',
+                'email' => 'Las credenciales no son correctas o la cuenta está desactivada.',
             ]);
         }
 
@@ -62,6 +62,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('exito', 'Sesion cerrada.');
+        return redirect()->route('login')->with('exito', 'Sesión cerrada.');
     }
 }

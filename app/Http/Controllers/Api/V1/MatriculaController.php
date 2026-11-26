@@ -41,6 +41,8 @@ class MatriculaController extends Controller
                 // Solo si la cuenta se acaba de crear; debe cambiarla al entrar.
                 'password_temporal' => $resultado['password_temporal'],
             ],
+            // false si el servidor de correo fallo; la matricula igual quedo creada.
+            'correo_enviado' => $resultado['correo_enviado'],
             'matriculas' => MatriculaResource::collection(
                 (new Collection($resultado['matriculas']->all()))->load('grupo.modulo')
             ),

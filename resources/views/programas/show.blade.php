@@ -15,24 +15,25 @@
             </span>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('programas.estructura', $programa) }}" class="btn btn-outline-dark">Estructura</a>
-            <a href="{{ route('programas.edit', $programa) }}" class="btn btn-outline-primary">Editar</a>
+            <a href="{{ route('programas.edit', $programa) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar datos y módulos</a>
             <a href="{{ route('programas.index') }}" class="btn btn-outline-secondary">Volver</a>
         </div>
     </div>
 
+    @include('programas.siguiente-paso')
+
     <div class="row g-3">
         <div class="col-lg-7">
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white fw-semibold">Descripcion</div>
+                <div class="card-header bg-white fw-semibold">Descripción</div>
                 <div class="card-body">
-                    <p class="mb-0">{{ $programa->descripcion ?? 'Sin descripcion.' }}</p>
+                    <p class="mb-0">{{ $programa->descripcion ?? 'Sin descripción.' }}</p>
                 </div>
             </div>
 
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-semibold d-flex justify-content-between">
-                    <span>Modulos, en orden</span>
+                    <span>Módulos, en orden</span>
                     <span class="badge text-bg-{{ $programa->estructuraCompleta() ? 'success' : 'warning' }}">
                         {{ $programa->indicadorEstructura() }}
                     </span>
@@ -49,8 +50,8 @@
                         </li>
                     @empty
                         <li class="list-group-item text-secondary">
-                            Sin modulos asignados.
-                            <a href="{{ route('programas.estructura', $programa) }}">Asignarlos</a>.
+                            Sin módulos asignados.
+                            <a href="{{ route('programas.edit', $programa) }}">Agregar módulos</a>.
                         </li>
                     @endforelse
                 </ol>
@@ -99,7 +100,10 @@
                         </li>
                     @empty
                         <li class="list-group-item text-secondary small">
-                            Este programa no tiene cohortes abiertas todavia.
+                            Este programa no tiene cohortes todavía.
+                            @if ($programa->estado_comercial !== \App\Enums\EstadoComercial::Borrador)
+                                <a href="{{ route('cohortes.create', ['programa' => $programa->id]) }}">Crear una</a>.
+                            @endif
                         </li>
                     @endforelse
                 </ul>

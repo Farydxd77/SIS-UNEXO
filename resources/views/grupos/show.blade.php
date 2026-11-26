@@ -8,7 +8,7 @@
         <div>
             <h2 class="text-unexo mb-0">{{ $grupo->nombre_completo }}</h2>
             <span class="badge text-bg-{{ $grupo->estado->color() }}">{{ $grupo->estado->etiqueta() }}</span>
-            <span class="text-secondary ms-2">{{ $grupo->cohorte?->nombre ?? 'Modulo suelto' }}</span>
+            <span class="text-secondary ms-2">{{ $grupo->cohorte?->nombre ?? 'Módulo suelto' }}</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
             @if ($puedeRegistrarNotas)
@@ -29,10 +29,10 @@
     <div class="row g-3">
         <div class="col-lg-5">
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white fw-semibold">Informacion</div>
+                <div class="card-header bg-white fw-semibold">Información</div>
                 <div class="card-body">
                     <dl class="row mb-0 small">
-                        <dt class="col-5 text-secondary">Modulo</dt>
+                        <dt class="col-5 text-secondary">Módulo</dt>
                         <dd class="col-7">{{ $grupo->modulo->nombre }} ({{ $grupo->modulo->horas }}h)</dd>
 
                         <dt class="col-5 text-secondary">Docente</dt>
@@ -67,7 +67,7 @@
                             @elseif ($puedeVerMeet)
                                 <span class="text-secondary">Sin registrar</span>
                             @else
-                                <span class="text-secondary">Disponible con tu matricula activa</span>
+                                <span class="text-secondary">Disponible con tu matrícula activa</span>
                             @endif
                         </dd>
                     </dl>
@@ -152,7 +152,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-secondary py-4">Todavia no hay alumnos inscritos.</td>
+                                        <td colspan="4" class="text-center text-secondary py-4">Todavía no hay alumnos inscritos.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

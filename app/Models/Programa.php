@@ -60,7 +60,7 @@ class Programa extends Model
     /** Ej: "4 de 6 modulos asignados" */
     public function indicadorEstructura(): string
     {
-        return $this->modulosAsignados().' de '.$this->cantidad_modulos.' modulos asignados';
+        return $this->modulosAsignados().' de '.$this->cantidad_modulos.' módulos asignados';
     }
 
     /** La siguiente posicion libre al agregar un modulo. */
@@ -76,12 +76,23 @@ class Programa extends Model
             || Grupo::whereIn('cohorte_id', $this->cohortes()->select('id'))->exists();
     }
 
-    /** RN 2.4: para pasar a abierto el registro debe estar completo. */
+    /**
+     * RN 2.4: lo que le falta para pasar a abierto. La descripcion es
+     * opcional: no bloquea la apertura.
+     *
+     * @return list<string>
+     */
+    public function datosFaltantes(): array
+    {
+        return array_keys(array_filter([
+            'nombre' => blank($this->nombre),
+            'precio' => $this->precio_contado === null,
+        ]));
+    }
+
     public function datosCompletos(): bool
     {
-        return filled($this->nombre)
-            && filled($this->descripcion)
-            && $this->precio_contado !== null;
+        return $this->datosFaltantes() === [];
     }
 
     public function scopeAbiertos(Builder $query): void

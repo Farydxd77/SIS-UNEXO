@@ -19,7 +19,7 @@
     <div class="card-body">
         <div class="d-flex justify-content-between small mb-1">
             <span>Avance del programa</span>
-            <span class="fw-semibold">{{ $aprobados }} de {{ $total }} modulo(s) aprobado(s)</span>
+            <span class="fw-semibold">{{ $aprobados }} de {{ $total }} módulo(s) aprobado(s)</span>
         </div>
         <div class="progress mb-4" role="progressbar" style="height: .6rem">
             <div class="progress-bar bg-success" style="width: {{ $total ? round($aprobados * 100 / $total) : 0 }}%"></div>

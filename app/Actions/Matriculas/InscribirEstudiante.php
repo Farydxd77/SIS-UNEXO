@@ -4,13 +4,16 @@ namespace App\Actions\Matriculas;
 
 use App\Enums\OrigenMatricula;
 use App\Exceptions\ReglaDeNegocioException;
+use App\Mail\MatriculaCreada;
 use App\Models\Grupo;
 use App\Models\Matricula;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Inscripcion de una persona a uno o varios grupos (Modulo 4).
@@ -28,7 +31,7 @@ class InscribirEstudiante
     /**
      * @param  array  $persona  documento, y si es nueva: name, apellidos, email, telefono
      * @param  Collection<int, Grupo>  $grupos
-     * @return array{usuario: User, matriculas: Collection, password_temporal: ?string}
+     * @return array{usuario: User, matriculas: Collection, password_temporal: ?string, correo_enviado: bool}
      */
     public function ejecutar(
         array $persona,
@@ -45,12 +48,28 @@ class InscribirEstudiante
             throw new ReglaDeNegocioException("El lead {$crmLeadId} del CRM ya fue procesado.");
         }
 
+        $resultado = $this->inscribir($persona, $grupos, $origen, $crmLeadId);
+
+        // Fuera de la transaccion: solo se avisa lo que ya quedo guardado.
+        $resultado['correo_enviado'] = $this->avisarPorCorreo(
+            $resultado['usuario'],
+            $resultado['matriculas'],
+            $resultado['password_temporal'],
+        );
+
+        return $resultado;
+    }
+
+    /**
+     * @param  Collection<int, Grupo>  $grupos
+     * @return array{usuario: User, matriculas: Collection, password_temporal: ?string}
+     */
+    private function inscribir(array $persona, Collection $grupos, OrigenMatricula $origen, ?string $crmLeadId): array
+    {
         return DB::transaction(function () use ($persona, $grupos, $origen, $crmLeadId) {
             [$usuario, $passwordTemporal] = $this->obtenerOCrearPersona($persona);
 
-            // RN 4.5: si no tenia rol estudiante, se le asigna al matricularse.
-            $rolEstudiante = Rol::where('nombre', User::ROL_ESTUDIANTE)->firstOrFail();
-            $usuario->roles()->syncWithoutDetaching([$rolEstudiante->id]);
+            $this->asegurarRolEstudiante($usuario);
 
             $problemas = [];
             $matriculas = collect();
@@ -74,14 +93,14 @@ class InscribirEstudiante
                     'crm_lead_id' => $crmLeadId,
                     'acepto_requisitos' => true,
                     'fecha_aceptacion' => now(),
-                ]));
+                ])->setRelation('grupo', $grupo));
             }
 
             // Al lanzar la excepcion dentro de la transaccion se deshace TODO,
             // incluida la persona si se acababa de crear.
             if ($problemas !== []) {
                 throw new ReglaDeNegocioException(
-                    'No se realizo la inscripcion. '.implode(' ', $problemas)
+                    'No se realizó la inscripción. '.implode(' ', $problemas)
                 );
             }
 
@@ -105,7 +124,7 @@ class InscribirEstudiante
         if ($usuario) {
             if (! $usuario->activo) {
                 throw new ReglaDeNegocioException(
-                    "{$usuario->nombre_completo} esta desactivado. Reactivalo antes de inscribirlo."
+                    "{$usuario->nombre_completo} está desactivado. Reactívalo antes de inscribirlo."
                 );
             }
 
@@ -132,6 +151,48 @@ class InscribirEstudiante
         return [$usuario, $temporal];
     }
 
+    /**
+     * RN 4.5: si no tenia rol, se le asigna estudiante al matricularse.
+     * Un usuario tiene un solo rol, asi que un docente o administrador
+     * no puede matricularse como alumno con la misma cuenta.
+     */
+    private function asegurarRolEstudiante(User $usuario): void
+    {
+        $rolActual = $usuario->roles()->value('nombre');
+
+        if ($rolActual === User::ROL_ESTUDIANTE) {
+            return;
+        }
+
+        if ($rolActual !== null) {
+            throw new ReglaDeNegocioException(
+                "{$usuario->nombre_completo} tiene el rol {$rolActual}. Un usuario tiene un solo rol, así que no puede matricularse como estudiante con esa cuenta."
+            );
+        }
+
+        $usuario->roles()->sync([Rol::where('nombre', User::ROL_ESTUDIANTE)->firstOrFail()->id]);
+    }
+
+    /**
+     * Envia al estudiante el aviso de su matricula. Si el servidor de correo
+     * falla, la inscripcion ya hecha no se pierde: se registra el error en el
+     * log y se devuelve false para avisar al administrador.
+     *
+     * @param  Collection<int, Matricula>  $matriculas
+     */
+    private function avisarPorCorreo(User $usuario, Collection $matriculas, ?string $passwordTemporal): bool
+    {
+        try {
+            Mail::to($usuario)->send(new MatriculaCreada($usuario, $matriculas, $passwordTemporal));
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
+    }
+
     /** Devuelve por que no se puede inscribir en el grupo, o null si se puede. */
     private function motivoRechazo(User $usuario, Grupo $grupo): ?string
     {
@@ -139,17 +200,17 @@ class InscribirEstudiante
 
         // RN 4.2
         if (! $grupo->estado->admiteInscripciones()) {
-            return "{$nombre} esta {$grupo->estado->etiqueta()}: solo se inscribe en grupos en convocatoria o habilitados.";
+            return "{$nombre} esta {$grupo->estado->etiqueta()}: solo se inscribe en grupos en convocatoria, habilitados o en curso.";
         }
 
         // RN 4.1
         if ($grupo->matriculas()->where('user_id', $usuario->id)->exists()) {
-            return "{$usuario->nombre_completo} ya esta matriculado en {$nombre}.";
+            return "{$usuario->nombre_completo} ya está matriculado en {$nombre}.";
         }
 
         // RN 4.3
         if (! $grupo->tieneEspacio()) {
-            return "{$nombre} ya alcanzo su cupo maximo de {$grupo->cupo_maximo}.";
+            return "{$nombre} ya alcanzó su cupo máximo de {$grupo->cupo_maximo}.";
         }
 
         return null;

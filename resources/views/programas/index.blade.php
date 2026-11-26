@@ -7,7 +7,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h2 class="text-unexo mb-0">Programas</h2>
-            <small class="text-secondary">{{ $programas->total() }} programa(s) en el catalogo</small>
+            <small class="text-secondary">{{ $programas->total() }} programa(s) en el catálogo</small>
         </div>
         <a href="{{ route('programas.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo programa</a>
     </div>
@@ -16,7 +16,7 @@
         <div class="row g-2">
             <div class="col-md-6">
                 <input type="text" name="buscar" class="form-control"
-                       placeholder="Buscar por nombre o codigo..." value="{{ $buscar }}">
+                       placeholder="Buscar por nombre o código..." value="{{ $buscar }}">
             </div>
             <div class="col-md-4">
                 <select name="estado" class="form-select">
@@ -40,9 +40,9 @@
             <table class="table table-hover tabla-compacta align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Codigo</th>
+                        <th>Código</th>
                         <th>Nombre</th>
-                        <th>Estructura</th>
+                        <th>Módulos</th>
                         <th class="text-end">Precio contado</th>
                         <th class="text-center">Cohortes</th>
                         <th>Estado</th>
@@ -57,7 +57,7 @@
                             <td>
                                 @php($completa = $programa->modulos_count >= $programa->cantidad_modulos)
                                 <span class="badge text-bg-{{ $completa ? 'success' : 'warning' }}">
-                                    {{ $programa->modulos_count }} de {{ $programa->cantidad_modulos }} modulos
+                                    {{ $programa->modulos_count }} de {{ $programa->cantidad_modulos }} módulos
                                 </span>
                             </td>
                             <td class="text-end">Bs {{ number_format($programa->precio_contado, 2) }}</td>
@@ -71,9 +71,8 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="acciones">
-                                    <a href="{{ route('programas.estructura', $programa) }}" class="btn-accion" title="Estructura (modulos y orden)"><i class="bi bi-diagram-3"></i><span class="visually-hidden">Estructura</span></a>
-                                    <a href="{{ route('programas.show', $programa) }}" class="btn-accion" title="Ver"><i class="bi bi-eye"></i><span class="visually-hidden">Ver</span></a>
-                                    <a href="{{ route('programas.edit', $programa) }}" class="btn-accion" title="Editar"><i class="bi bi-gear"></i><span class="visually-hidden">Editar</span></a>
+                                    <a href="{{ route('programas.edit', $programa) }}" class="btn-accion" title="Editar sus datos y sus módulos"><i class="bi bi-pencil"></i><span class="visually-hidden">Editar</span></a>
+                                    <a href="{{ route('programas.show', $programa) }}" class="btn-accion" title="Ver ficha y cohortes"><i class="bi bi-eye"></i><span class="visually-hidden">Ver</span></a>
                                 </div>
                             </td>
                         </tr>

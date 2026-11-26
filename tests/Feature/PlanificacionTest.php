@@ -229,7 +229,7 @@ class PlanificacionTest extends TestCase
 
         // El mensaje que pide la spec, literal.
         $this->assertSame(
-            'El docente ya dicta SQL - Version 4 los lunes de 19:00 a 21:00.',
+            'El docente ya dicta SQL - Versión 4 los lunes de 19:00 a 21:00.',
             $detector->mensaje($choques),
         );
     }
@@ -339,7 +339,7 @@ class PlanificacionTest extends TestCase
 
         $this->assertTrue($grupo->puedeVerEnlaceMeet($admin), 'el admin si');
         $this->assertTrue($grupo->puedeVerEnlaceMeet($this->docente), 'el docente del grupo si');
-        $this->assertTrue($grupo->puedeVerEnlaceMeet($alumnoActivo), 'con matricula activa si');
+        $this->assertTrue($grupo->puedeVerEnlaceMeet($alumnoActivo), 'con matrícula activa si');
         $this->assertFalse($grupo->puedeVerEnlaceMeet($alumnoReservado), 'solo reservada NO');
         $this->assertFalse($grupo->puedeVerEnlaceMeet($ajeno), 'un ajeno NO');
     }

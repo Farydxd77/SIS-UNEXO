@@ -63,7 +63,7 @@ class UserSeeder extends Seeder
                 'roles' => [$estudiante->id],
             ],
             [
-                // Caso de prueba: un usuario con DOS roles a la vez.
+                // Segunda estudiante de demo (cada usuario tiene un solo rol).
                 'datos' => [
                     'name' => 'Ana',
                     'apellidos' => 'Rivera Soto',
@@ -75,7 +75,7 @@ class UserSeeder extends Seeder
                     'activo' => true,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$docente->id, $estudiante->id],
+                'roles' => [$estudiante->id],
             ],
             [
                 // Caso de prueba: inactivo, no debe poder iniciar sesion (RN 1.2).

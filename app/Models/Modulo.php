@@ -60,11 +60,24 @@ class Modulo extends Model
         return $this->grupos()->exists() || $this->programas()->exists();
     }
 
+    /**
+     * RN 2.4: lo que le falta para pasar a abierto. La descripcion es
+     * opcional: no bloquea la apertura.
+     *
+     * @return list<string>
+     */
+    public function datosFaltantes(): array
+    {
+        return array_keys(array_filter([
+            'nombre' => blank($this->nombre),
+            'horas' => ! ($this->horas > 0),
+            'precio' => $this->precio === null,
+        ]));
+    }
+
     public function datosCompletos(): bool
     {
-        return filled($this->nombre)
-            && filled($this->descripcion)
-            && $this->precio !== null;
+        return $this->datosFaltantes() === [];
     }
 
     public function scopeAbiertos(Builder $query): void

@@ -59,7 +59,7 @@ class UsuarioCrudTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_se_puede_crear_un_usuario_con_varios_roles(): void
+    public function test_se_puede_crear_un_usuario_con_su_rol(): void
     {
         $respuesta = $this->post(route('usuarios.store'), [
             'name' => 'Ana',
@@ -71,7 +71,7 @@ class UsuarioCrudTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'activo' => '1',
-            'roles' => [$this->rolEstudiante->id, $this->rolDocente->id],
+            'roles' => [$this->rolDocente->id],
         ]);
 
         $respuesta->assertRedirect(route('usuarios.index'))->assertSessionHas('exito');
@@ -85,7 +85,7 @@ class UsuarioCrudTest extends TestCase
         ]);
 
         $ana = User::where('email', 'ana@test.com')->first();
-        $this->assertCount(2, $ana->roles);
+        $this->assertCount(1, $ana->roles);
         $this->assertDatabaseHas('rol_user', ['user_id' => $ana->id, 'rol_id' => $this->rolDocente->id]);
     }
 
@@ -140,6 +140,15 @@ class UsuarioCrudTest extends TestCase
     {
         $this->post(route('usuarios.store'), $this->datosValidos(['roles' => []]))
             ->assertSessionHasErrors('roles');
+
+        $this->assertDatabaseMissing('users', ['email' => 'nuevo@test.com']);
+    }
+
+    public function test_un_usuario_no_puede_tener_mas_de_un_rol(): void
+    {
+        $this->post(route('usuarios.store'), $this->datosValidos([
+            'roles' => [$this->rolAdmin->id, $this->rolDocente->id, $this->rolEstudiante->id],
+        ]))->assertSessionHasErrors('roles');
 
         $this->assertDatabaseMissing('users', ['email' => 'nuevo@test.com']);
     }

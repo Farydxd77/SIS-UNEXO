@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoComercial;
 use App\Enums\EstadoGrupo;
 use App\Enums\EstadoMatricula;
 use App\Models\Cohorte;
@@ -45,9 +46,40 @@ class DashboardController extends Controller
         return view('dashboard.sin-rol');
     }
 
+    /**
+     * "Area personal": los cursos propios del usuario. Para el admin es
+     * distinto de "Administracion del sitio" (el dashboard de admin).
+     */
+    public function personal(): Renderable
+    {
+        return auth()->user()->esDocente() ? $this->docente() : $this->estudiante();
+    }
+
     private function administrador(): Renderable
     {
+        // Un grupo vigente esta "por completar" si le falta docente u horario.
+        $gruposPorCompletar = fn ($query) => $query
+            ->whereNotIn('estado', EstadoGrupo::cerrados())
+            ->where(fn ($grupo) => $grupo->whereNull('docente_id')->orWhereDoesntHave('horarios'));
+
         return view('dashboard.administrador', [
+            // Pendientes: lo que esta a medio hacer y el paso que lo destraba.
+            'programasEnBorrador' => Programa::withCount('modulos')
+                ->where('estado_comercial', EstadoComercial::Borrador)
+                ->orderBy('codigo')
+                ->limit(5)
+                ->get(),
+            'programasSinCohorte' => Programa::abiertos()
+                ->doesntHave('cohortes')
+                ->orderBy('codigo')
+                ->limit(5)
+                ->get(),
+            'cohortesPorCompletar' => Cohorte::vigentes()
+                ->whereHas('grupos', $gruposPorCompletar)
+                ->withCount(['grupos as grupos_por_completar_count' => $gruposPorCompletar])
+                ->orderBy('fecha_inicio')
+                ->limit(5)
+                ->get(),
             'totalUsuarios' => User::activos()->count(),
             'totalDocentes' => User::activos()->conRol(User::ROL_DOCENTE)->count(),
             'totalEstudiantes' => User::activos()->conRol(User::ROL_ESTUDIANTE)->count(),

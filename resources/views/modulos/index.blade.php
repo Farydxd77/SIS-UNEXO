@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('titulo', 'Modulos')
+@section('titulo', 'Módulos')
 
 @section('content')
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h2 class="text-unexo mb-0">Modulos</h2>
-            <small class="text-secondary">{{ $modulos->total() }} modulo(s) en el catalogo</small>
+            <h2 class="text-unexo mb-0">Módulos</h2>
+            <small class="text-secondary">{{ $modulos->total() }} módulo(s) en el catálogo</small>
         </div>
-        <a href="{{ route('modulos.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo modulo</a>
+        <a href="{{ route('modulos.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo módulo</a>
     </div>
 
     <form action="{{ route('modulos.index') }}" method="GET" class="card card-body mb-3">
         <div class="row g-2">
             <div class="col-md-6">
                 <input type="text" name="buscar" class="form-control"
-                       placeholder="Buscar por nombre o codigo..." value="{{ $buscar }}">
+                       placeholder="Buscar por nombre o código..." value="{{ $buscar }}">
             </div>
             <div class="col-md-4">
                 <select name="estado" class="form-select">
@@ -40,7 +40,7 @@
             <table class="table table-hover tabla-compacta align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Codigo</th>
+                        <th>Código</th>
                         <th>Nombre</th>
                         <th class="text-end">Horas</th>
                         <th class="text-end">Precio</th>
@@ -86,7 +86,7 @@
                     @empty
                         <tr>
                             <td colspan="9" class="text-center text-secondary py-4">
-                                No hay modulos que coincidan con el filtro.
+                                No hay módulos que coincidan con el filtro.
                             </td>
                         </tr>
                     @endforelse

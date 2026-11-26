@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('titulo', 'Area personal')
+@section('titulo', 'Área personal')
 
 @section('content')
 
-    <h2 class="text-unexo mb-1">Area personal</h2>
+    <h2 class="text-unexo mb-1">Área personal</h2>
     <p class="text-secondary mb-4">
-        Mi avance academico &middot; {{ $matriculas->count() }} matricula(s) &middot; {{ $aprobadas }} modulo(s) aprobado(s)
+        Mi avance académico &middot; {{ $matriculas->count() }} matrícula(s) &middot; {{ $aprobadas }} módulo(s) aprobado(s)
     </p>
 
     <div class="row g-4">
@@ -29,7 +29,7 @@
                             @endphp
                             <div class="col-sm-6 col-lg-4">
                                 <x-curso-tarjeta :semilla="$grupo->modulo_id"
-                                                 :categoria="$idsProgramas->contains($grupo->cohorte_id) ? 'Programa completo' : 'Modulo suelto'"
+                                                 :categoria="$idsProgramas->contains($grupo->cohorte_id) ? 'Programa completo' : 'Módulo suelto'"
                                                  :nombre="$grupo->modulo->nombre" :url="route('grupos.show', $grupo)" :progreso="$transcurrido">
                                     <i class="bi bi-person me-1"></i>{{ $grupo->docente?->nombre_completo ?? 'Docente por asignar' }}
                                     <x-slot:menu>
@@ -42,7 +42,7 @@
                             </div>
                         @empty
                             <div class="col-12 text-center text-secondary py-4">
-                                <i class="bi bi-journal-x fs-2 d-block mb-2"></i>No tienes modulos en curso.
+                                <i class="bi bi-journal-x fs-2 d-block mb-2"></i>No tienes módulos en curso.
                             </div>
                         @endforelse
                     </div>
@@ -52,7 +52,7 @@
             {{-- Bloque "Linea de tiempo" de Moodle: las proximas clases en vivo. --}}
             <section class="card mb-4">
                 <div class="card-body">
-                    <h5 class="mb-3">Linea de tiempo</h5>
+                    <h5 class="mb-3">Línea de tiempo</h5>
                     @forelse ($proximasClases->groupBy(fn ($s) => $s['fecha']->toDateString()) as $dia => $sesiones)
                         <div class="small fw-bold text-secondary text-uppercase mt-3 mb-2" style="letter-spacing: .04em">
                             {{ \Illuminate\Support\Carbon::parse($dia)->locale('es')->translatedFormat('l, j \\d\\e F') }}
@@ -75,7 +75,7 @@
                         @endforeach
                     @empty
                         <div class="text-center text-secondary py-4">
-                            <i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>No hay clases en los proximos 14 dias.
+                            <i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>No hay clases en los próximos 14 días.
                         </div>
                     @endforelse
                 </div>
@@ -89,7 +89,7 @@
             @endif
 
             @if ($modulosSueltos->isNotEmpty())
-                <h5 class="mt-4 mb-3">Mis modulos sueltos</h5>
+                <h5 class="mt-4 mb-3">Mis módulos sueltos</h5>
                 <div class="card">
                     <ul class="list-group list-group-flush">
                         @foreach ($modulosSueltos as $matricula)
@@ -100,7 +100,7 @@
                                     <div>
                                         <div class="fw-semibold">{{ $grupo->modulo->nombre }}</div>
                                         <div class="small text-secondary">
-                                            {{ $grupo->modulo->codigo }} &middot; Version {{ $grupo->version }} &middot;
+                                            {{ $grupo->modulo->codigo }} &middot; Versión {{ $grupo->version }} &middot;
                                             {{ $grupo->fecha_inicio->format('d/m/y') }} - {{ $grupo->fecha_fin->format('d/m/y') }}
                                         </div>
                                     </div>
@@ -131,7 +131,7 @@
                 <table class="table tabla-compacta align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th>Modulo</th>
+                            <th>Módulo</th>
                             <th class="text-end">Nota</th>
                             <th>Resultado</th>
                             <th>Finalizado</th>
@@ -152,7 +152,7 @@
                                 <td class="small">{{ $matricula->updated_at->format('d/m/Y') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-secondary py-4">Todavia no hay modulos finalizados.</td></tr>
+                            <tr><td colspan="4" class="text-center text-secondary py-4">Todavía no hay módulos finalizados.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -194,7 +194,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="small text-secondary"><span class="dia con-clase d-inline-flex me-1" style="width: 18px; height: 18px"></span>Dia con clase en vivo</div>
+                    <div class="small text-secondary"><span class="dia con-clase d-inline-flex me-1" style="width: 18px; height: 18px"></span>Día con clase en vivo</div>
                 </div>
             </section>
 
@@ -202,8 +202,8 @@
                 <div class="card-body">
                     <h5 class="mb-3">Mi resumen</h5>
                     <div class="d-flex justify-content-between py-2 border-bottom"><span>Cursos actuales</span><strong>{{ $enCurso->count() }}</strong></div>
-                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Modulos aprobados</span><strong>{{ $aprobadas }}</strong></div>
-                    <div class="d-flex justify-content-between py-2"><span>Clases en los proximos 14 dias</span><strong>{{ $proximasClases->count() }}</strong></div>
+                    <div class="d-flex justify-content-between py-2 border-bottom"><span>Módulos aprobados</span><strong>{{ $aprobadas }}</strong></div>
+                    <div class="d-flex justify-content-between py-2"><span>Clases en los próximos 14 días</span><strong>{{ $proximasClases->count() }}</strong></div>
                 </div>
             </section>
         </aside>

@@ -29,13 +29,13 @@ class PerfilController extends Controller
         $datos = $request->validate([
             'telefono' => ['required', 'string', 'max:30'],
         ], [
-            'telefono.required' => 'El telefono es obligatorio.',
+            'telefono.required' => 'El teléfono es obligatorio.',
         ]);
 
         auth()->user()->update($datos);
 
         return redirect()->route('perfil.show')
-            ->with('exito', 'Telefono actualizado.');
+            ->with('exito', 'Teléfono actualizado.');
     }
 
     /** Pantalla de cambio de contrasena (tambien la del primer ingreso, RN 1.7). */
@@ -55,10 +55,10 @@ class PerfilController extends Controller
             'password_actual' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ], [
-            'password_actual.required' => 'Debes escribir tu contrasena actual.',
-            'password_actual.current_password' => 'La contrasena actual no es correcta.',
-            'password.required' => 'La nueva contrasena es obligatoria.',
-            'password.confirmed' => 'Las contrasenas nuevas no coinciden.',
+            'password_actual.required' => 'Debes escribir tu contraseña actual.',
+            'password_actual.current_password' => 'La contraseña actual no es correcta.',
+            'password.required' => 'La nueva contraseña es obligatoria.',
+            'password.confirmed' => 'Las contraseñas nuevas no coinciden.',
         ]);
 
         $usuario->update([
@@ -68,6 +68,6 @@ class PerfilController extends Controller
         ]);
 
         return redirect()->route('dashboard')
-            ->with('exito', 'Contrasena actualizada correctamente.');
+            ->with('exito', 'Contraseña actualizada correctamente.');
     }
 }

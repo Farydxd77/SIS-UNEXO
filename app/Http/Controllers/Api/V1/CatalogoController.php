@@ -25,7 +25,7 @@ class CatalogoController extends Controller
                 'modulos',
                 'cohortes' => fn ($q) => $q->enOferta()->orderBy('fecha_inicio'),
                 // Inscribirse a la cohorte matricula en sus grupos que siguen en pie.
-                'cohortes.grupos' => $this->cargarGrupo(fn ($q) => $q->where('estado', '!=', EstadoGrupo::Cancelado)),
+                'cohortes.grupos' => $this->cargarGrupo(fn ($q) => $q->whereNotIn('estado', EstadoGrupo::cerrados())),
             ])
             ->orderBy('nombre')
             ->get();

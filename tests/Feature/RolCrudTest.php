@@ -37,13 +37,13 @@ class RolCrudTest extends TestCase
 
     public function test_el_listado_muestra_los_roles_con_su_numero_de_usuarios(): void
     {
-        $rol = Rol::create(['nombre' => 'docente', 'descripcion' => 'Imparte modulos.']);
+        $rol = Rol::create(['nombre' => 'docente', 'descripcion' => 'Imparte módulos.']);
         User::factory()->count(3)->create()->each(fn (User $u) => $u->roles()->sync([$rol->id]));
 
         $this->get(route('roles.index'))
             ->assertOk()
             ->assertSee('Docente')
-            ->assertSee('Imparte modulos.');
+            ->assertSee('Imparte módulos.');
     }
 
     public function test_se_puede_crear_un_rol(): void
@@ -96,7 +96,7 @@ class RolCrudTest extends TestCase
         // Guardar sin cambiar el nombre no debe dar error de "ya existe".
         $this->put(route('roles.update', $rol), [
             'nombre' => 'docente',
-            'descripcion' => 'Solo cambio la descripcion.',
+            'descripcion' => 'Solo cambio la descripción.',
         ])->assertSessionHasNoErrors();
     }
 

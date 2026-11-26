@@ -40,9 +40,9 @@ class UpdateModuloRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'codigo.required' => 'El codigo del modulo es obligatorio.',
-            'codigo.unique' => 'Ya existe otro modulo con ese codigo.',
-            'nombre.required' => 'El nombre del modulo es obligatorio.',
+            'codigo.required' => 'El código del módulo es obligatorio.',
+            'codigo.unique' => 'Ya existe otro módulo con ese código.',
+            'nombre.required' => 'El nombre del módulo es obligatorio.',
             'horas.min' => 'Las horas deben ser mayores que cero.',
             'precio.min' => 'El precio no puede ser negativo.',
         ];

@@ -19,7 +19,7 @@
                     <tr>
                         <th style="width:60px">#</th>
                         <th>Nombre</th>
-                        <th>Descripcion</th>
+                        <th>Descripción</th>
                         <th class="text-center">Usuarios</th>
                         <th class="text-end" style="width:180px">Acciones</th>
                     </tr>

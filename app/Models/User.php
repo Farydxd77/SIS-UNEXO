@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\RestablecerPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -133,6 +134,12 @@ class User extends Authenticatable
     | Accessors y scopes
     |--------------------------------------------------------------------------
     */
+
+    /** "¿Olvidaste tu contrasena?": el correo con el enlace, en espanol. */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new RestablecerPasswordNotification($token));
+    }
 
     public function getNombreCompletoAttribute(): string
     {

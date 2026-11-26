@@ -169,7 +169,7 @@ class CohorteController extends Controller
         $destino = EstadoCohorte::tryFrom((string) $request->input('estado'));
 
         if (! $destino) {
-            return back()->with('error', 'Estado no valido.');
+            return back()->with('error', 'Estado no válido.');
         }
 
         if (! $cohorte->estado->puedePasarA($destino)) {

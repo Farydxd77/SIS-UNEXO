@@ -155,7 +155,7 @@ class GrupoController extends Controller
         $destino = EstadoGrupo::tryFrom((string) $request->input('estado'));
 
         if (! $destino) {
-            return back()->with('error', 'Estado no valido.');
+            return back()->with('error', 'Estado no válido.');
         }
 
         try {
@@ -166,7 +166,7 @@ class GrupoController extends Controller
 
         $mensaje = "Grupo ahora en estado {$destino->etiqueta()}.";
         if ($destino === EstadoGrupo::Cancelado) {
-            $mensaje .= ' Sus matriculas vigentes pasaron a anulada; puedes reubicar a los alumnos en otro grupo del mismo modulo.';
+            $mensaje .= ' Sus matrículas vigentes pasaron a anulada; puedes reubicar a los alumnos en otro grupo del mismo módulo.';
         }
 
         return back()->with('exito', $mensaje);

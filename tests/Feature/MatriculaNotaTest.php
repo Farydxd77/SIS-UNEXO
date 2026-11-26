@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Actions\Matriculas\InscribirEstudiante;
+use App\Enums\EstadoCohorte;
 use App\Enums\EstadoGrupo;
 use App\Enums\EstadoMatricula;
 use App\Enums\OrigenMatricula;
 use App\Enums\ResultadoMatricula;
 use App\Exceptions\ReglaDeNegocioException;
+use App\Mail\MatriculaCreada;
 use App\Models\Cohorte;
 use App\Models\Grupo;
 use App\Models\Matricula;
@@ -15,6 +17,9 @@ use App\Models\Modulo;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -27,6 +32,8 @@ class MatriculaNotaTest extends TestCase
     private User $admin;
 
     private User $docente;
+
+    private User $alumno;
 
     private Rol $rolEstudiante;
 
@@ -43,6 +50,9 @@ class MatriculaNotaTest extends TestCase
 
         $this->docente = User::factory()->create();
         $this->docente->roles()->sync([$rolDocente->id]);
+
+        $this->alumno = User::factory()->create();
+        $this->alumno->roles()->sync([$this->rolEstudiante->id]);
     }
 
     /*
@@ -79,23 +89,41 @@ class MatriculaNotaTest extends TestCase
         $this->assertNotNull($matricula->fecha_aceptacion);
     }
 
-    public function test_persona_existente_se_reutiliza_por_documento_y_recibe_rol_estudiante(): void
+    public function test_persona_existente_se_reutiliza_por_documento(): void
     {
-        // Un docente que ademas se inscribe como alumno.
         $grupo = Grupo::factory()->enConvocatoria()->create();
 
         $this->actingAs($this->admin)
             ->post(route('matriculas.store'), [
-                'documento' => $this->docente->documento,
+                'documento' => $this->alumno->documento,
                 'tipo' => 'grupo',
                 'grupo_id' => $grupo->id,
                 'acepto_requisitos' => '1',
             ])
             ->assertSessionHas('exito');
 
-        $this->assertSame(1, User::where('documento', $this->docente->documento)->count());
-        $this->assertTrue($this->docente->fresh()->esEstudiante());
-        $this->assertTrue($this->docente->fresh()->esDocente());
+        $this->assertSame(1, User::where('documento', $this->alumno->documento)->count());
+        $this->assertCount(1, $this->alumno->fresh()->roles);
+    }
+
+    public function test_persona_existente_sin_rol_recibe_el_rol_estudiante(): void
+    {
+        $sinRol = User::factory()->create();
+
+        $this->inscribirA($sinRol, Grupo::factory()->enConvocatoria()->create())->assertSessionHas('exito');
+
+        $this->assertTrue($sinRol->fresh()->esEstudiante());
+    }
+
+    /** Un usuario tiene un solo rol: un docente no se matricula con su cuenta. */
+    public function test_un_docente_no_puede_matricularse_como_estudiante(): void
+    {
+        $grupo = Grupo::factory()->enConvocatoria()->create();
+
+        $this->inscribirA($this->docente, $grupo)->assertSessionHas('error');
+
+        $this->assertFalse($this->docente->fresh()->esEstudiante());
+        $this->assertSame(0, Matricula::where('user_id', $this->docente->id)->count());
     }
 
     public function test_sin_aceptar_requisitos_no_se_inscribe(): void
@@ -104,20 +132,130 @@ class MatriculaNotaTest extends TestCase
 
         $this->actingAs($this->admin)
             ->post(route('matriculas.store'), [
-                'documento' => $this->docente->documento,
+                'documento' => $this->alumno->documento,
                 'tipo' => 'grupo',
                 'grupo_id' => $grupo->id,
             ])
             ->assertSessionHasErrors('acepto_requisitos');
     }
 
-    public function test_solo_se_inscribe_en_grupos_en_convocatoria_o_habilitados(): void
+    public function test_no_se_inscribe_en_un_grupo_planificado(): void
     {
         $grupo = Grupo::factory()->create(); // planificado
 
         $this->inscribir($grupo)->assertSessionHas('error');
 
         $this->assertSame(0, Matricula::count());
+    }
+
+    public function test_se_inscribe_en_un_grupo_en_curso(): void
+    {
+        $grupo = Grupo::factory()->create(['estado' => EstadoGrupo::EnCurso]);
+
+        $this->inscribir($grupo)->assertSessionHas('exito');
+
+        $this->assertSame(1, $grupo->matriculas()->count());
+    }
+
+    public function test_no_se_inscribe_en_un_grupo_finalizado(): void
+    {
+        $grupo = Grupo::factory()->create(['estado' => EstadoGrupo::Finalizado]);
+
+        $this->inscribir($grupo)->assertSessionHas('error', fn ($m) => str_contains($m, 'Finalizado'));
+
+        $this->assertSame(0, Matricula::count());
+    }
+
+    public function test_en_una_cohorte_en_curso_se_inscribe_solo_en_los_modulos_que_no_terminaron(): void
+    {
+        $cohorte = Cohorte::factory()->create(['estado' => EstadoCohorte::EnCurso]);
+        $terminado = Grupo::factory()->create(['cohorte_id' => $cohorte->id, 'estado' => EstadoGrupo::Finalizado]);
+        $enCurso = Grupo::factory()->create(['cohorte_id' => $cohorte->id, 'estado' => EstadoGrupo::EnCurso, 'modulo_id' => Modulo::factory()]);
+        $proximo = Grupo::factory()->enConvocatoria()->create(['cohorte_id' => $cohorte->id, 'modulo_id' => Modulo::factory()]);
+
+        $this->inscribirACohorte($cohorte)->assertSessionHas('exito');
+
+        $this->assertEqualsCanonicalizing(
+            [$enCurso->id, $proximo->id],
+            Matricula::where('user_id', $this->alumno->id)->pluck('grupo_id')->all(),
+        );
+        $this->assertSame(0, $terminado->matriculas()->count());
+
+        $this->get(route('matriculas.index'))->assertSee('Programa completo');
+    }
+
+    public function test_no_se_inscribe_en_una_cohorte_con_todos_sus_modulos_finalizados(): void
+    {
+        $cohorte = Cohorte::factory()->create(['estado' => EstadoCohorte::EnCurso]);
+        Grupo::factory()->create(['cohorte_id' => $cohorte->id, 'estado' => EstadoGrupo::Finalizado]);
+
+        $this->inscribirACohorte($cohorte)->assertSessionHas('error');
+
+        $this->assertSame(0, Matricula::count());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Correo de aviso
+    |--------------------------------------------------------------------------
+    */
+
+    public function test_al_inscribir_una_persona_nueva_se_le_envia_el_correo_con_su_contrasena_temporal(): void
+    {
+        Mail::fake();
+        $grupo = Grupo::factory()->enConvocatoria()->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('matriculas.store'), [
+                'documento' => '99887766',
+                'name' => 'Ana',
+                'apellidos' => 'Rios',
+                'email' => 'ana@example.com',
+                'telefono' => '70000000',
+                'tipo' => 'grupo',
+                'grupo_id' => $grupo->id,
+                'acepto_requisitos' => '1',
+            ])
+            ->assertSessionHas('exito', fn ($m) => str_contains($m, 'ana@example.com'));
+
+        Mail::assertSent(MatriculaCreada::class, function (MatriculaCreada $correo) use ($grupo) {
+            return $correo->hasTo('ana@example.com')
+                && $correo->passwordTemporal !== null
+                && $correo->matriculas->sole()->grupo_id === $grupo->id;
+        });
+    }
+
+    public function test_a_una_persona_existente_el_correo_no_incluye_contrasena(): void
+    {
+        Mail::fake();
+
+        $this->inscribir(Grupo::factory()->enConvocatoria()->create());
+
+        Mail::assertSent(MatriculaCreada::class, fn (MatriculaCreada $correo) => $correo->hasTo($this->alumno->email)
+            && $correo->passwordTemporal === null);
+    }
+
+    public function test_si_falla_el_correo_la_matricula_igual_se_guarda_y_se_avisa_al_admin(): void
+    {
+        Exceptions::fake();
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('Servidor SMTP caido'));
+        $grupo = Grupo::factory()->enConvocatoria()->create();
+
+        $this->inscribir($grupo)
+            ->assertSessionHas('exito', fn ($m) => str_contains($m, 'No se pudo enviar el correo'));
+
+        $this->assertSame(1, $grupo->matriculas()->count());
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Servidor SMTP caido');
+    }
+
+    public function test_el_correo_de_matricula_muestra_el_modulo_y_la_contrasena_temporal(): void
+    {
+        $matricula = Matricula::factory()->create(['user_id' => $this->alumno->id]);
+
+        (new MatriculaCreada($this->alumno, collect([$matricula]), 'Temporal123'))
+            ->assertSeeInHtml($matricula->grupo->modulo->nombre)
+            ->assertSeeInHtml('Temporal123')
+            ->assertSeeInHtml($this->alumno->email);
     }
 
     public function test_no_se_matricula_dos_veces_en_el_mismo_grupo(): void
@@ -135,7 +273,7 @@ class MatriculaNotaTest extends TestCase
         $grupo = Grupo::factory()->enConvocatoria()->create(['cupo_minimo' => 1, 'cupo_maximo' => 1]);
         Matricula::factory()->create(['grupo_id' => $grupo->id]);
 
-        $this->inscribir($grupo)->assertSessionHas('error', fn ($m) => str_contains($m, 'cupo maximo'));
+        $this->inscribir($grupo)->assertSessionHas('error', fn ($m) => str_contains($m, 'cupo máximo'));
     }
 
     public function test_inscripcion_a_cohorte_es_todo_o_nada(): void
@@ -174,19 +312,19 @@ class MatriculaNotaTest extends TestCase
 
         $this->actingAs($this->admin)
             ->post(route('matriculas.store'), [
-                'documento' => $this->docente->documento,
+                'documento' => $this->alumno->documento,
                 'tipo' => 'cohorte',
                 'cohorte_id' => $cohorte->id,
                 'acepto_requisitos' => '1',
             ])
             ->assertSessionHas('exito');
 
-        $this->assertSame(3, Matricula::where('user_id', $this->docente->id)->count());
+        $this->assertSame(3, Matricula::where('user_id', $this->alumno->id)->count());
 
         $this->get(route('matriculas.index'))
             ->assertOk()
             ->assertSee('Programa completo')
-            ->assertDontSee('Modulo suelto');
+            ->assertDontSee('Módulo suelto');
     }
 
     public function test_un_solo_grupo_de_una_cohorte_se_lista_como_modulo_suelto(): void
@@ -201,7 +339,7 @@ class MatriculaNotaTest extends TestCase
 
         $this->get(route('matriculas.index'))
             ->assertOk()
-            ->assertSee('Modulo suelto')
+            ->assertSee('Módulo suelto')
             ->assertDontSee('Programa completo');
     }
 
@@ -213,7 +351,7 @@ class MatriculaNotaTest extends TestCase
         $this->expectException(ReglaDeNegocioException::class);
 
         (new InscribirEstudiante)->ejecutar(
-            ['documento' => $this->docente->documento],
+            ['documento' => $this->alumno->documento],
             collect([$grupo]),
             OrigenMatricula::Api,
             'LEAD-1',
@@ -225,7 +363,7 @@ class MatriculaNotaTest extends TestCase
         $grupo = Grupo::factory()->enConvocatoria()->create();
 
         $resultado = (new InscribirEstudiante)->ejecutar(
-            ['documento' => $this->docente->documento],
+            ['documento' => $this->alumno->documento],
             collect([$grupo]),
             OrigenMatricula::Api,
             'LEAD-PAGADO',
@@ -271,7 +409,7 @@ class MatriculaNotaTest extends TestCase
         $matricula = Matricula::factory()->create();
 
         $this->actingAs($this->admin)
-            ->patch(route('matriculas.retirar', $matricula), ['motivo_retiro' => 'No aplica aqui'])
+            ->patch(route('matriculas.retirar', $matricula), ['motivo_retiro' => 'No aplica aquí'])
             ->assertSessionHas('error');
     }
 
@@ -299,7 +437,7 @@ class MatriculaNotaTest extends TestCase
         $this->get(route('matriculas.index'))->assertOk();
         $this->get(route('matriculas.create'))->assertOk();
         $this->get(route('matriculas.create', ['documento' => '000']))->assertOk()->assertSee('Completa sus datos');
-        $this->get(route('matriculas.create', ['documento' => $this->docente->documento]))->assertOk()->assertSee('ya esta registrado');
+        $this->get(route('matriculas.create', ['documento' => $this->alumno->documento]))->assertOk()->assertSee('ya está registrado');
     }
 
     public function test_el_docente_no_puede_matricular(): void
@@ -385,20 +523,35 @@ class MatriculaNotaTest extends TestCase
         $estudiante = User::factory()->create();
         $estudiante->roles()->sync([$this->rolEstudiante->id]);
 
-        Modulo::factory()->abierto()->create(['nombre' => 'Modulo Abierto']);
-        Modulo::factory()->create(['nombre' => 'Modulo Borrador']);
+        Modulo::factory()->abierto()->create(['nombre' => 'Módulo Abierto']);
+        Modulo::factory()->create(['nombre' => 'Módulo Borrador']);
 
         $this->actingAs($estudiante)
             ->get(route('oferta.index'))
             ->assertOk()
-            ->assertSee('Modulo Abierto')
-            ->assertDontSee('Modulo Borrador');
+            ->assertSee('Módulo Abierto')
+            ->assertDontSee('Módulo Borrador');
+    }
+
+    private function inscribirACohorte(Cohorte $cohorte)
+    {
+        return $this->actingAs($this->admin)->post(route('matriculas.store'), [
+            'documento' => $this->alumno->documento,
+            'tipo' => 'cohorte',
+            'cohorte_id' => $cohorte->id,
+            'acepto_requisitos' => '1',
+        ]);
     }
 
     private function inscribir(Grupo $grupo)
     {
+        return $this->inscribirA($this->alumno, $grupo);
+    }
+
+    private function inscribirA(User $persona, Grupo $grupo)
+    {
         return $this->actingAs($this->admin)->post(route('matriculas.store'), [
-            'documento' => $this->docente->documento,
+            'documento' => $persona->documento,
             'tipo' => 'grupo',
             'grupo_id' => $grupo->id,
             'acepto_requisitos' => '1',

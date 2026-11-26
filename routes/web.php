@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AsignacionCohorteController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordOlvidadoController;
 use App\Http\Controllers\CohorteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GrupoController;
@@ -34,6 +35,16 @@ Route::get('/', [InicioController::class, 'index'])->name('inicio');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store']);
+
+    // "¿Olvidaste tu contrasena?": enlace por correo para crear una nueva.
+    Route::get('/password/olvidada', [PasswordOlvidadoController::class, 'create'])->name('password.request');
+    Route::post('/password/olvidada', [PasswordOlvidadoController::class, 'enviarEnlace'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('/password/restablecer/{token}', [PasswordOlvidadoController::class, 'edit'])->name('password.reset');
+    Route::post('/password/restablecer', [PasswordOlvidadoController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.store');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
@@ -60,6 +71,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'password.cambiada'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/area-personal', [DashboardController::class, 'personal'])->name('area-personal');
 
     // Mi perfil: ver datos propios, editar solo el telefono.
     Route::get('/perfil', [PerfilController::class, 'show'])->name('perfil.show');

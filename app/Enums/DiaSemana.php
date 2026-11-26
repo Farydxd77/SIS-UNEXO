@@ -20,10 +20,10 @@ enum DiaSemana: int
         return match ($this) {
             self::Lunes => 'Lunes',
             self::Martes => 'Martes',
-            self::Miercoles => 'Miercoles',
+            self::Miercoles => 'Miércoles',
             self::Jueves => 'Jueves',
             self::Viernes => 'Viernes',
-            self::Sabado => 'Sabado',
+            self::Sabado => 'Sábado',
             self::Domingo => 'Domingo',
         };
     }

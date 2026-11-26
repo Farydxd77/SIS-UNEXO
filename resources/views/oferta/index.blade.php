@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('titulo', 'Oferta academica')
+@section('titulo', 'Oferta académica')
 
 @section('content')
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div>
-            <h2 class="text-unexo mb-1">Oferta academica</h2>
-            <p class="text-secondary mb-0">Programas completos y modulos sueltos con inscripciones abiertas. Para inscribirte, contacta con UNEXO.</p>
+            <h2 class="text-unexo mb-1">Oferta académica</h2>
+            <p class="text-secondary mb-0">Programas completos y módulos sueltos con inscripciones abiertas. Para inscribirte, contacta con UNEXO.</p>
         </div>
         <div class="input-group" style="max-width: 320px">
             <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
@@ -19,7 +19,7 @@
     <ul class="nav nav-pills mb-4 gap-1" id="filtro-oferta">
         <li class="nav-item"><button type="button" class="nav-link active" data-filtro="todo">Todo <span class="badge text-bg-light border ms-1">{{ $programas->count() + $modulos->count() }}</span></button></li>
         <li class="nav-item"><button type="button" class="nav-link" data-filtro="programa"><i class="bi bi-mortarboard me-1"></i>Programas <span class="badge text-bg-light border ms-1">{{ $programas->count() }}</span></button></li>
-        <li class="nav-item"><button type="button" class="nav-link" data-filtro="modulo"><i class="bi bi-puzzle me-1"></i>Modulos sueltos <span class="badge text-bg-light border ms-1">{{ $modulos->count() }}</span></button></li>
+        <li class="nav-item"><button type="button" class="nav-link" data-filtro="modulo"><i class="bi bi-puzzle me-1"></i>Módulos sueltos <span class="badge text-bg-light border ms-1">{{ $modulos->count() }}</span></button></li>
     </ul>
 
     <section class="seccion-oferta mb-5" data-tipo="programa">
@@ -31,13 +31,13 @@
                     <div class="card curso-tarjeta h-100">
                         <x-curso-imagen :semilla="$programa->id" :alto="120" />
                         <div class="card-body d-flex flex-column">
-                            <div class="curso-categoria mb-1">Programa &middot; {{ $programa->modulos->count() }} modulos &middot; {{ $programa->modulos->sum('horas') }} h</div>
+                            <div class="curso-categoria mb-1">Programa &middot; {{ $programa->modulos->count() }} módulos &middot; {{ $programa->modulos->sum('horas') }} h</div>
                             <h6 class="curso-nombre fs-6 mb-2">{{ $programa->nombre }}</h6>
                             <p class="small text-secondary mb-3">{{ Str::limit($programa->descripcion, 120) }}</p>
 
                             <button class="btn btn-sm btn-outline-secondary mb-2 text-start d-flex justify-content-between align-items-center" type="button"
                                     data-bs-toggle="collapse" data-bs-target="#modulos-{{ $programa->id }}">
-                                <span><i class="bi bi-list-ol me-1"></i>Ver modulos</span>
+                                <span><i class="bi bi-list-ol me-1"></i>Ver módulos</span>
                                 <i class="bi bi-chevron-down"></i>
                             </button>
                             <div class="collapse" id="modulos-{{ $programa->id }}">
@@ -50,7 +50,7 @@
 
                             <div class="small mt-auto pt-2">
                                 @if ($proxima)
-                                    <i class="bi bi-calendar-event text-success me-1"></i>Proxima cohorte: <strong>{{ $proxima->fecha_inicio->format('d/m/Y') }}</strong>
+                                    <i class="bi bi-calendar-event text-success me-1"></i>Próxima cohorte: <strong>{{ $proxima->fecha_inicio->format('d/m/Y') }}</strong>
                                 @else
                                     <i class="bi bi-calendar-x text-secondary me-1"></i><span class="text-secondary">Proximamente nuevas fechas</span>
                                 @endif
@@ -69,7 +69,7 @@
     </section>
 
     <section class="seccion-oferta mb-4" data-tipo="modulo">
-        <h5 class="mb-3"><i class="bi bi-puzzle me-2"></i>Modulos sueltos</h5>
+        <h5 class="mb-3"><i class="bi bi-puzzle me-2"></i>Módulos sueltos</h5>
         <div class="row g-4">
             @forelse ($modulos as $modulo)
                 @php $proximo = $modulo->grupos->first(); @endphp
@@ -77,7 +77,7 @@
                     <div class="card curso-tarjeta h-100">
                         <x-curso-imagen :semilla="$modulo->id" :alto="120" />
                         <div class="card-body d-flex flex-column">
-                            <div class="curso-categoria mb-1">Modulo &middot; {{ $modulo->codigo }} &middot; {{ $modulo->horas }} h</div>
+                            <div class="curso-categoria mb-1">Módulo &middot; {{ $modulo->codigo }} &middot; {{ $modulo->horas }} h</div>
                             <h6 class="curso-nombre fs-6 mb-2">{{ $modulo->nombre }}</h6>
                             @if ($proximo)
                                 <div class="small text-success mb-2"><i class="bi bi-circle-fill me-1" style="font-size: .5rem; vertical-align: middle"></i>Inscripciones abiertas</div>
@@ -107,13 +107,13 @@
                     </div>
                 </div>
             @empty
-                <div class="col-12 text-secondary">No hay modulos abiertos.</div>
+                <div class="col-12 text-secondary">No hay módulos abiertos.</div>
             @endforelse
         </div>
     </section>
 
     <p class="text-center text-secondary d-none py-5" id="sin-resultados">
-        <i class="bi bi-search fs-2 d-block mb-2"></i>No hay cursos que coincidan con tu busqueda.
+        <i class="bi bi-search fs-2 d-block mb-2"></i>No hay cursos que coincidan con tu búsqueda.
     </p>
 
 @endsection

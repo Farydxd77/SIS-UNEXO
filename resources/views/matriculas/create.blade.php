@@ -15,7 +15,7 @@
                         @if ($grupoPreseleccionado)
                             <input type="hidden" name="grupo" value="{{ $grupoPreseleccionado }}">
                         @endif
-                        <input type="text" name="documento" class="form-control" placeholder="Numero de documento" value="{{ $documento }}" required>
+                        <input type="text" name="documento" class="form-control" placeholder="Número de documento" value="{{ $documento }}" required>
                         <button type="submit" class="btn btn-secondary">Buscar</button>
                     </form>
                 </div>
@@ -23,7 +23,7 @@
 
             @if ($documento !== '')
                 <div class="card shadow-sm">
-                    <div class="card-header bg-white"><h5 class="mb-0">2. Datos de la inscripcion</h5></div>
+                    <div class="card-header bg-white"><h5 class="mb-0">2. Datos de la inscripción</h5></div>
                     <div class="card-body">
 
                         @if ($errors->any())
@@ -42,13 +42,13 @@
 
                             @if ($persona)
                                 <div class="alert alert-success">
-                                    <strong>{{ $persona->nombre_completo }}</strong> ya esta registrado
+                                    <strong>{{ $persona->nombre_completo }}</strong> ya está registrado
                                     ({{ $persona->email }}). Se reutiliza su cuenta.
                                     @unless ($persona->esEstudiante())
                                         <div class="small">No tiene rol estudiante: se le asignara al inscribirse.</div>
                                     @endunless
                                     @unless ($persona->activo)
-                                        <div class="small text-danger">Esta desactivado: reactivalo antes de inscribirlo.</div>
+                                        <div class="small text-danger">Está desactivado: reactívalo antes de inscribirlo.</div>
                                     @endunless
                                 </div>
                             @else
@@ -69,7 +69,7 @@
                                         <input type="email" name="email" id="email" class="form-control" value="{{ old('email') }}" required>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label" for="telefono">Telefono <span class="text-danger">*</span></label>
+                                        <label class="form-label" for="telefono">Teléfono <span class="text-danger">*</span></label>
                                         <input type="text" name="telefono" id="telefono" class="form-control" value="{{ old('telefono') }}" required>
                                     </div>
                                 </div>
@@ -80,20 +80,21 @@
                                 <span class="form-label d-block">Inscribir a</span>
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" name="tipo" id="tipo-grupo" value="grupo" @checked($tipo === 'grupo')>
-                                    <label class="form-check-label" for="tipo-grupo">Un modulo suelto</label>
+                                    <label class="form-check-label" for="tipo-grupo">Un módulo suelto</label>
                                 </div>
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" name="tipo" id="tipo-cohorte" value="cohorte" @checked($tipo === 'cohorte')>
-                                    <label class="form-check-label" for="tipo-cohorte">El programa completo (todos los modulos de una cohorte)</label>
+                                    <label class="form-check-label" for="tipo-cohorte">El programa completo (todos los módulos de una cohorte)</label>
                                 </div>
                                 <div class="form-text">
-                                    Programa completo: se inscribe a todos los modulos de la cohorte de una vez;
-                                    todos sus grupos deben estar en convocatoria o habilitados.
+                                    Programa completo: se inscribe a todos los módulos de la cohorte de una vez
+                                    (si ya está en curso, solo a los que aun no terminaron).
+                                    Un programa o módulo finalizado ya no admite inscripciones.
                                 </div>
                             </div>
 
                             <div class="mb-3" id="bloque-grupo">
-                                <label class="form-label" for="grupo_id">Grupo (en convocatoria o habilitado)</label>
+                                <label class="form-label" for="grupo_id">Grupo (en convocatoria, habilitado o en curso)</label>
                                 <select name="grupo_id" id="grupo_id" class="form-select">
                                     <option value="">-- Elige un grupo --</option>
                                     @foreach ($grupos as $grupo)
@@ -120,7 +121,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <div class="form-text">Se crean todas las matriculas o ninguna.</div>
+                                <div class="form-text">Se crean todas las matrículas o ninguna.</div>
                             </div>
 
                             {{-- RN 2.9: los requisitos son informativos, nunca bloquean. --}}

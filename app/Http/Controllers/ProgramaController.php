@@ -7,9 +7,12 @@ use App\Http\Requests\StoreProgramaRequest;
 use App\Http\Requests\UpdateProgramaRequest;
 use App\Models\Modulo;
 use App\Models\Programa;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProgramaController extends Controller
@@ -40,35 +43,92 @@ class ProgramaController extends Controller
 
     public function create(): View
     {
-        return view('programas.create');
+        return view('programas.create', [
+            'modulos' => $this->catalogoDeModulos(),
+            'elegidos' => array_values(old('modulos', [])),
+        ]);
     }
 
+    /**
+     * Crea el programa y, en la misma transaccion, sus modulos. Despues se
+     * queda en la misma pantalla (la de edicion), que es identica.
+     */
     public function store(StoreProgramaRequest $request): RedirectResponse
     {
-        $programa = Programa::create($request->validated());
+        $datos = $request->validated();
 
-        return redirect()->route('programas.estructura', $programa)
-            ->with('exito', "Programa creado. Ahora asignale sus {$programa->cantidad_modulos} modulos.");
+        $programa = DB::transaction(function () use ($datos) {
+            $programa = Programa::create(Arr::except($datos, ['modulos', 'modulos_enviados']));
+            $this->guardarModulos($programa, $datos['modulos'] ?? []);
+
+            return $programa;
+        });
+
+        return redirect()->route('programas.edit', $programa)
+            ->with('exito', $this->mensajeDeGuardado($programa, 'creado'));
     }
 
     public function show(Programa $programa): View
     {
         $programa->load(['modulos', 'cohortes.grupos']);
 
-        return view('programas.show', compact('programa'));
+        return view('programas.show', [
+            'programa' => $programa,
+            'tieneCohortes' => $programa->cohortes->isNotEmpty(),
+        ]);
     }
 
+    /** La misma pantalla que al crear: datos a la izquierda, modulos a la derecha. */
     public function edit(Programa $programa): View
     {
-        return view('programas.edit', compact('programa'));
+        $programa->load('modulos')->loadCount('cohortes');
+
+        return view('programas.edit', [
+            'programa' => $programa,
+            'modulos' => $this->catalogoDeModulos(),
+            // Tras un error de validacion manda lo que el usuario habia armado.
+            'elegidos' => session()->hasOldInput()
+                ? array_values(old('modulos', []))
+                : $programa->modulos->map(fn (Modulo $modulo) => ['id' => $modulo->id])->all(),
+            'tieneCohortes' => $programa->cohortes_count > 0,
+        ]);
     }
 
+    /**
+     * Guarda los datos y, si el formulario envio la lista de modulos, deja el
+     * programa exactamente con esos modulos y en ese orden.
+     */
     public function update(UpdateProgramaRequest $request, Programa $programa): RedirectResponse
     {
-        $programa->update($request->validated());
+        $datos = $request->validated();
+        $sincronizarModulos = $request->boolean('modulos_enviados');
 
-        return redirect()->route('programas.show', $programa)
-            ->with('exito', "Programa \"{$programa->nombre}\" actualizado.");
+        if ($sincronizarModulos) {
+            $conservados = collect($datos['modulos'] ?? [])->pluck('id')->filter();
+
+            // RN 2.8: no se quita un modulo que ya tiene alumnos inscritos.
+            $bloqueado = $programa->modulos()
+                ->whereNotIn('modulos.id', $conservados)
+                ->get()
+                ->first(fn (Modulo $modulo) => $this->tieneInscritos($programa, $modulo));
+
+            if ($bloqueado) {
+                throw ValidationException::withMessages([
+                    'modulos' => "No se puede quitar \"{$bloqueado->nombre}\": ya hay alumnos inscritos en sus grupos dentro de este programa.",
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($programa, $datos, $sincronizarModulos) {
+            $programa->update(Arr::except($datos, ['modulos', 'modulos_enviados']));
+
+            if ($sincronizarModulos) {
+                $this->guardarModulos($programa, $datos['modulos'] ?? []);
+            }
+        });
+
+        return redirect()->route('programas.edit', $programa)
+            ->with('exito', $this->mensajeDeGuardado($programa, 'guardado'));
     }
 
     /** RN 2.7: no se elimina un programa con relaciones; se cierra. */
@@ -77,7 +137,7 @@ class ProgramaController extends Controller
         if ($programa->modulos()->exists() || $programa->cohortes()->exists()) {
             return redirect()->route('programas.index')->with(
                 'error',
-                "No se puede eliminar \"{$programa->nombre}\": tiene modulos asignados o cohortes abiertas. Cierralo en su lugar."
+                "No se puede eliminar \"{$programa->nombre}\": tiene módulos asignados o cohortes abiertas. Ciérralo en su lugar."
             );
         }
 
@@ -89,29 +149,17 @@ class ProgramaController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Pantalla de estructura (la mas importante del Modulo 2)
+    | Modulos del programa
     |--------------------------------------------------------------------------
     */
 
-    public function estructura(Request $request, Programa $programa): View
+    /**
+     * Ya no es una pantalla aparte: los modulos se arman en la misma pantalla
+     * del programa. Se conserva la ruta para los enlaces antiguos.
+     */
+    public function estructura(Programa $programa): RedirectResponse
     {
-        $programa->load('modulos');
-        $yaAsignados = $programa->modulos->pluck('id');
-
-        $buscar = $request->query('buscar');
-
-        // Candidatos: modulos que NO estan ya en este programa.
-        $disponibles = Modulo::query()
-            ->whereNotIn('id', $yaAsignados)
-            ->when($buscar, fn ($q, $buscar) => $q->where(function ($sub) use ($buscar) {
-                $sub->whereLike('nombre', "%{$buscar}%")
-                    ->orWhereLike('codigo', "%{$buscar}%");
-            }))
-            ->orderBy('codigo')
-            ->limit(20)
-            ->get();
-
-        return view('programas.estructura', compact('programa', 'disponibles', 'buscar'));
+        return redirect()->route('programas.edit', $programa);
     }
 
     /** Agrega un modulo al final del programa. */
@@ -123,27 +171,21 @@ class ProgramaController extends Controller
 
         // RN 2.2: un modulo no se agrega dos veces al mismo programa.
         if ($programa->modulos()->whereKey($datos['modulo_id'])->exists()) {
-            return back()->with('error', 'Ese modulo ya esta en el programa.');
+            return back()->with('error', 'Ese módulo ya está en el programa.');
         }
 
         $modulo = Modulo::findOrFail($datos['modulo_id']);
 
         $programa->modulos()->attach($modulo->id, ['orden' => $programa->siguienteOrden()]);
 
-        return back()->with('exito', "Modulo \"{$modulo->nombre}\" agregado en la posicion ".($programa->modulosAsignados()).'.');
+        return back()->with('exito', "Módulo \"{$modulo->nombre}\" agregado en la posición ".($programa->modulosAsignados()).'.');
     }
 
     /** Quita un modulo y recompacta el orden para no dejar huecos. */
     public function quitarModulo(Programa $programa, Modulo $modulo): RedirectResponse
     {
         // RN 2.8: no se quita un modulo de un programa que ya tiene alumnos inscritos.
-        $tieneInscritos = DB::table('matriculas')
-            ->join('grupos', 'grupos.id', '=', 'matriculas.grupo_id')
-            ->whereIn('grupos.cohorte_id', $programa->cohortes()->select('id'))
-            ->where('grupos.modulo_id', $modulo->id)
-            ->exists();
-
-        if ($tieneInscritos) {
+        if ($this->tieneInscritos($programa, $modulo)) {
             return back()->with(
                 'error',
                 "No se puede quitar \"{$modulo->nombre}\": ya hay alumnos inscritos en sus grupos dentro de este programa."
@@ -155,7 +197,7 @@ class ProgramaController extends Controller
             $this->recompactarOrden($programa);
         });
 
-        return back()->with('exito', "Modulo \"{$modulo->nombre}\" quitado del programa.");
+        return back()->with('exito', "Módulo \"{$modulo->nombre}\" quitado del programa.");
     }
 
     /**
@@ -172,7 +214,7 @@ class ProgramaController extends Controller
         $posicion = $modulos->search(fn (Modulo $m) => $m->id === $modulo->id);
 
         if ($posicion === false) {
-            return back()->with('error', 'Ese modulo no esta en el programa.');
+            return back()->with('error', 'Ese módulo no está en el programa.');
         }
 
         $destino = $datos['direccion'] === 'arriba' ? $posicion - 1 : $posicion + 1;
@@ -213,7 +255,7 @@ class ProgramaController extends Controller
         $destino = EstadoComercial::tryFrom($datos['estado_comercial']);
 
         if (! $destino) {
-            return back()->with('error', 'Estado no valido.');
+            return back()->with('error', 'Estado no válido.');
         }
 
         if (! $programa->estado_comercial->puedePasarA($destino)) {
@@ -226,7 +268,7 @@ class ProgramaController extends Controller
         if ($destino === EstadoComercial::Abierto) {
             // RN 2.4: datos completos.
             if (! $programa->datosCompletos()) {
-                return back()->with('error', 'Para abrir el programa faltan datos: nombre, descripcion y precio.');
+                return back()->with('error', 'Para abrir el programa falta: '.implode(', ', $programa->datosFaltantes()).'.');
             }
 
             // RN 2.5: no puede abrirse con menos modulos que cantidad_modulos.
@@ -247,6 +289,57 @@ class ProgramaController extends Controller
         $programa->update(['estado_comercial' => $destino]);
 
         return back()->with('exito', "Programa ahora en estado {$destino->etiqueta()}.");
+    }
+
+    /**
+     * Catalogo para elegir modulos existentes sin salir del formulario.
+     *
+     * @return Collection<int, Modulo>
+     */
+    private function catalogoDeModulos(): Collection
+    {
+        return Modulo::orderBy('codigo')->get(['id', 'codigo', 'nombre', 'horas', 'precio']);
+    }
+
+    /**
+     * Deja el programa con exactamente estos modulos, en este orden. Los que
+     * traen id ya existen; los demas se crean en borrador.
+     *
+     * @param  array<int, array{id?: int|null, codigo?: string|null, nombre?: string|null, horas?: int|string|null, precio?: float|string|null}>  $modulos
+     */
+    private function guardarModulos(Programa $programa, array $modulos): void
+    {
+        // Se quitan todos primero: reordenar en sitio chocaria con el
+        // unique(programa_id, orden).
+        $programa->modulos()->detach();
+
+        // validated() arma el arreglo regla por regla y puede desordenar los
+        // indices; el orden del programa es el de la lista enviada.
+        foreach (collect($modulos)->sortKeys()->values() as $posicion => $item) {
+            $moduloId = $item['id']
+                ?? Modulo::create(Arr::only($item, ['codigo', 'nombre', 'horas', 'precio']))->id;
+
+            $programa->modulos()->attach($moduloId, ['orden' => $posicion + 1]);
+        }
+    }
+
+    /** RN 2.8: hay alumnos inscritos en grupos de este modulo dentro del programa. */
+    private function tieneInscritos(Programa $programa, Modulo $modulo): bool
+    {
+        return DB::table('matriculas')
+            ->join('grupos', 'grupos.id', '=', 'matriculas.grupo_id')
+            ->whereIn('grupos.cohorte_id', $programa->cohortes()->select('id'))
+            ->where('grupos.modulo_id', $modulo->id)
+            ->exists();
+    }
+
+    private function mensajeDeGuardado(Programa $programa, string $accion): string
+    {
+        $asignados = $programa->modulosAsignados();
+        $faltan = $programa->cantidad_modulos - $asignados;
+
+        return "Programa {$accion} con {$asignados} módulo(s)."
+            .($faltan > 0 ? " Le faltan {$faltan}: agrégalos aquí mismo, a la derecha." : '');
     }
 
     /** Deja los ordenes como 1,2,3... sin huecos. */

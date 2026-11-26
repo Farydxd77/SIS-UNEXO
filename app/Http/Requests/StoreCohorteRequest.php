@@ -37,7 +37,7 @@ class StoreCohorteRequest extends FormRequest
                 $programa = Programa::with('modulos')->find($this->input('programa_id'));
 
                 if ($programa->estado_comercial === EstadoComercial::Borrador) {
-                    $validator->errors()->add('programa_id', "El programa \"{$programa->nombre}\" esta en borrador. Abrelo antes de crear una cohorte.");
+                    $validator->errors()->add('programa_id', "El programa \"{$programa->nombre}\" está en borrador. Ábrelo antes de crear una cohorte.");
 
                     return;
                 }
@@ -54,7 +54,7 @@ class StoreCohorteRequest extends FormRequest
                     ->pluck('nombre');
 
                 if ($enBorrador->isNotEmpty()) {
-                    $validator->errors()->add('programa_id', 'No se pueden generar los grupos: estos modulos siguen en borrador: '.$enBorrador->join(', ').'.');
+                    $validator->errors()->add('programa_id', 'No se pueden generar los grupos: estos módulos siguen en borrador: '.$enBorrador->join(', ').'.');
                 }
             },
         ];
@@ -65,11 +65,11 @@ class StoreCohorteRequest extends FormRequest
         return [
             'programa_id.required' => 'Elige el programa de la cohorte.',
             'programa_id.exists' => 'El programa elegido no existe.',
-            'nombre.required' => 'El nombre de la edicion es obligatorio. Ej: "DAE - Version 3, Marzo 2027".',
+            'nombre.required' => 'El nombre de la edición es obligatorio. Ej: "DAE - Versión 3, Marzo 2027".',
             'fecha_inicio.required' => 'La fecha de inicio es obligatoria.',
-            'fecha_inicio.date' => 'La fecha de inicio no es valida.',
-            'semanas_por_modulo.required' => 'Indica cuantas semanas dura cada modulo.',
-            'semanas_por_modulo.min' => 'Cada modulo debe durar al menos 1 semana.',
+            'fecha_inicio.date' => 'La fecha de inicio no es válida.',
+            'semanas_por_modulo.required' => 'Indica cuantas semanas dura cada módulo.',
+            'semanas_por_modulo.min' => 'Cada módulo debe durar al menos 1 semana.',
         ];
     }
 }

@@ -12,7 +12,7 @@
                 @if ($historial)
                     {{ $totalHistoricas }} cohorte(s) finalizadas o canceladas, con sus resultados
                 @else
-                    {{ $totalVigentes }} cohorte(s) &middot; cada cohorte es una edicion de un programa
+                    {{ $totalVigentes }} cohorte(s) &middot; cada cohorte es una edición de un programa
                 @endif
             </small>
         </div>
@@ -59,7 +59,7 @@
                         <th>Fechas</th>
                         <th class="text-center">Grupos</th>
                         @if ($historial)
-                            <th class="text-center">Matriculas</th>
+                            <th class="text-center">Matrículas</th>
                             <th class="text-center">Aprobadas</th>
                         @endif
                         <th>Estado</th>
@@ -102,7 +102,7 @@
                     @empty
                         <tr>
                             <td colspan="{{ $historial ? 8 : 6 }}" class="text-center text-secondary py-4">
-                                {{ $historial ? 'Todavia no hay cohortes finalizadas o canceladas.' : 'No hay cohortes que coincidan con el filtro.' }}
+                                {{ $historial ? 'Todavía no hay cohortes finalizadas o canceladas.' : 'No hay cohortes que coincidan con el filtro.' }}
                             </td>
                         </tr>
                     @endforelse

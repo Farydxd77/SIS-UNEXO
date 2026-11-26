@@ -27,7 +27,8 @@ class StoreMatriculaRequest extends FormRequest
 
     /**
      * Los grupos en los que se inscribe: el grupo elegido (modulo suelto), o
-     * todos los de la cohorte que siguen en pie (programa completo).
+     * todos los de la cohorte que siguen en pie (programa completo). Si la
+     * cohorte ya esta en curso, salta los modulos que ya terminaron.
      *
      * @return Collection<int, Grupo>
      */
@@ -38,7 +39,7 @@ class StoreMatriculaRequest extends FormRequest
         }
 
         return Cohorte::findOrFail($this->validated('cohorte_id'))->grupos()
-            ->where('estado', '!=', EstadoGrupo::Cancelado)
+            ->whereNotIn('estado', EstadoGrupo::cerrados())
             ->orderBy('fecha_inicio')
             ->get();
     }
@@ -76,16 +77,16 @@ class StoreMatriculaRequest extends FormRequest
     {
         return [
             'documento.required' => 'El documento de la persona es obligatorio.',
-            'tipo.required' => 'Elige si se inscribe a un modulo suelto o al programa completo.',
+            'tipo.required' => 'Elige si se inscribe a un módulo suelto o al programa completo.',
             'grupo_id.required_if' => 'Elige el grupo.',
             'cohorte_id.required_if' => 'Elige la cohorte.',
-            'acepto_requisitos.accepted' => 'La persona debe aceptar los requisitos del modulo para inscribirse.',
-            'name.required' => 'La persona no esta registrada: el nombre es obligatorio.',
-            'apellidos.required' => 'La persona no esta registrada: los apellidos son obligatorios.',
-            'email.required' => 'La persona no esta registrada: el correo es obligatorio.',
-            'email.email' => 'El correo no tiene un formato valido.',
+            'acepto_requisitos.accepted' => 'La persona debe aceptar los requisitos del módulo para inscribirse.',
+            'name.required' => 'La persona no está registrada: el nombre es obligatorio.',
+            'apellidos.required' => 'La persona no está registrada: los apellidos son obligatorios.',
+            'email.required' => 'La persona no está registrada: el correo es obligatorio.',
+            'email.email' => 'El correo no tiene un formato válido.',
             'email.unique' => 'Ese correo ya pertenece a otro usuario con distinto documento.',
-            'telefono.required' => 'La persona no esta registrada: el telefono es obligatorio.',
+            'telefono.required' => 'La persona no está registrada: el teléfono es obligatorio.',
         ];
     }
 }

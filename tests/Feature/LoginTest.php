@@ -14,7 +14,7 @@ class LoginTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Iniciar sesion');
+            ->assertSee('Iniciar sesión');
     }
 
     public function test_un_usuario_activo_puede_iniciar_sesion(): void

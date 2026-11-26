@@ -32,11 +32,11 @@ class VerificarRol
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'Tu cuenta esta desactivada.']);
+                ->withErrors(['email' => 'Tu cuenta está desactivada.']);
         }
 
         if (! $usuario->tieneAlgunRol($roles)) {
-            abort(403, 'No tienes permiso para acceder a esta seccion.');
+            abort(403, 'No tienes permiso para acceder a esta sección.');
         }
 
         return $next($request);

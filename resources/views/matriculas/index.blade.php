@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('titulo', 'Matriculas')
+@section('titulo', 'Matrículas')
 
 @section('content')
 
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
         <div>
-            <h2 class="text-unexo mb-0">Matriculas</h2>
-            <small class="text-secondary">{{ $matriculas->total() }} matricula(s). Nunca se borran: se retiran o se anulan.</small>
+            <h2 class="text-unexo mb-0">Matrículas</h2>
+            <small class="text-secondary">{{ $matriculas->total() }} matrícula(s). Nunca se borran: se retiran o se anulan.</small>
         </div>
         <a href="{{ route('matriculas.create') }}" class="btn btn-unexo">+ Inscribir</a>
     </div>
@@ -68,7 +68,7 @@
                                     @if ($programasCompletos->contains($matricula->user_id.'-'.$matricula->grupo->cohorte_id))
                                         <span class="badge rounded-pill text-bg-primary">Programa completo</span>
                                     @else
-                                        <span class="badge rounded-pill text-bg-secondary">Modulo suelto</span>
+                                        <span class="badge rounded-pill text-bg-secondary">Módulo suelto</span>
                                     @endif
                                 </div>
                             </td>
@@ -89,7 +89,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-secondary py-4">No hay matriculas que coincidan con el filtro.</td>
+                            <td colspan="6" class="text-center text-secondary py-4">No hay matrículas que coincidan con el filtro.</td>
                         </tr>
                     @endforelse
                 </tbody>

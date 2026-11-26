@@ -26,7 +26,7 @@
         <div class="col-lg-8">
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-semibold d-flex justify-content-between">
-                    <span>Linea de tiempo de grupos</span>
+                    <span>Línea de tiempo de grupos</span>
                     <span class="badge text-bg-{{ $gruposListos === $cohorte->grupos->count() ? 'success' : 'warning' }}">
                         {{ $gruposListos }} de {{ $cohorte->grupos->count() }} con docente y horario
                     </span>
@@ -84,7 +84,7 @@
                         <span class="text-secondary small">No hay transiciones disponibles.</span>
                     @endforelse
                     <p class="small text-secondary mt-2 mb-0">
-                        Cancelar la cohorte cancela sus grupos pendientes y anula sus matriculas.
+                        Cancelar la cohorte cancela sus grupos pendientes y anula sus matrículas.
                     </p>
                 </div>
             </div>

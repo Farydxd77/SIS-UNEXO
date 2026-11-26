@@ -64,7 +64,7 @@ class MisCursosController extends Controller
                 $m->grupo,
                 $m,
                 // Un grupo de cohorte tomado solo es un modulo suelto (Cohorte::esProgramaCompletoDe).
-                $m->grupo->cohorte?->esProgramaCompletoDe($gruposDelAlumno) ? $m->grupo->cohorte->programa->nombre : 'Modulo suelto',
+                $m->grupo->cohorte?->esProgramaCompletoDe($gruposDelAlumno) ? $m->grupo->cohorte->programa->nombre : 'Módulo suelto',
             ));
 
         $comoDocente = $esDocente
@@ -72,7 +72,7 @@ class MisCursosController extends Controller
                 ->delDocente($usuarioId)
                 ->where('estado', '!=', EstadoGrupo::Cancelado)
                 ->get()
-                ->map(fn (Grupo $g) => $this->curso($g, null, $g->cohorte?->programa->nombre ?? 'Modulo suelto'))
+                ->map(fn (Grupo $g) => $this->curso($g, null, $g->cohorte?->programa->nombre ?? 'Módulo suelto'))
             : collect();
 
         return $comoAlumno->concat($comoDocente)->sortBy(fn (array $c) => $c['grupo']->fecha_inicio)->values();

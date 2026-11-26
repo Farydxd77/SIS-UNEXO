@@ -58,7 +58,7 @@ class CohorteGrupoCrudTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('cohortes.store'), [
                 'programa_id' => $programa->id,
-                'nombre' => 'DAE - Version 3, Marzo 2027',
+                'nombre' => 'DAE - Versión 3, Marzo 2027',
                 'fecha_inicio' => '2027-03-01',
                 'semanas_por_modulo' => 4,
             ])
@@ -69,7 +69,7 @@ class CohorteGrupoCrudTest extends TestCase
 
         $this->get(route('cohortes.show', $cohorte))
             ->assertOk()
-            ->assertSee('Linea de tiempo de grupos');
+            ->assertSee('Línea de tiempo de grupos');
     }
 
     public function test_no_se_crea_cohorte_de_un_programa_en_borrador(): void
@@ -220,7 +220,7 @@ class CohorteGrupoCrudTest extends TestCase
                 'fecha_fin' => '2026-11-15',
                 'horarios' => [['dia_semana' => 1, 'hora_inicio' => '20:00', 'hora_fin' => '22:00']],
             ]))
-            ->assertSessionHasErrors(['horarios' => 'El docente ya dicta SQL - Version 4 los lunes de 19:00 a 21:00.']);
+            ->assertSessionHasErrors(['horarios' => 'El docente ya dicta SQL - Versión 4 los lunes de 19:00 a 21:00.']);
     }
 
     public function test_editar_un_grupo_no_choca_consigo_mismo(): void

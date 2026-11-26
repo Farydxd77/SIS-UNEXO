@@ -9,7 +9,7 @@
             <h2 class="text-unexo mb-0">Notas &middot; {{ $grupo->nombre_completo }}</h2>
             <span class="text-secondary">
                 Docente: {{ $grupo->docente?->nombre_completo ?? 'sin asignar' }}
-                &middot; nota minima de aprobacion: {{ $notaMinima }}
+                &middot; nota mínima de aprobación: {{ $notaMinima }}
             </span>
         </div>
         <a href="{{ route('grupos.show', $grupo) }}" class="btn btn-outline-secondary">Volver al grupo</a>
@@ -26,9 +26,9 @@
     @endif
 
     <div class="alert alert-info small">
-        Carga la nota (0 a 100) de cada alumno con matricula activa. El resultado se calcula solo.
-        Cuando todas las notas esten cargadas, las matriculas pasan a <strong>finalizada</strong>.
-        @if ($esAdmin) Como administrador tambien puedes corregir notas ya finalizadas. @endif
+        Carga la nota (0 a 100) de cada alumno con matrícula activa. El resultado se calcula solo.
+        Cuando todas las notas esten cargadas, las matrículas pasan a <strong>finalizada</strong>.
+        @if ($esAdmin) Como administrador también puedes corregir notas ya finalizadas. @endif
     </div>
 
     <form action="{{ route('grupos.notas.update', $grupo) }}" method="POST">
@@ -77,7 +77,7 @@
                         @empty
                             <tr>
                                 <td colspan="4" class="text-center text-secondary py-4">
-                                    No hay alumnos con matricula activa en este grupo.
+                                    No hay alumnos con matrícula activa en este grupo.
                                 </td>
                             </tr>
                         @endforelse

@@ -25,27 +25,27 @@
 
 <div class="row">
     <div class="col-md-6 mb-3">
-        <label for="modulo_id" class="form-label">Modulo <span class="text-danger">*</span></label>
+        <label for="modulo_id" class="form-label">Módulo <span class="text-danger">*</span></label>
         @if ($grupo->exists)
             <input type="text" class="form-control" value="{{ $grupo->nombre_completo }}" disabled>
-            <div class="form-text">El modulo y la version no cambian al editar.</div>
+            <div class="form-text">El módulo y la versión no cambian al editar.</div>
         @else
             <select name="modulo_id" id="modulo_id" required class="form-select @error('modulo_id') is-invalid @enderror">
-                <option value="">-- Elige un modulo --</option>
+                <option value="">-- Elige un módulo --</option>
                 @foreach ($modulos as $modulo)
                     <option value="{{ $modulo->id }}" @selected(old('modulo_id', $grupo->modulo_id) == $modulo->id)>
                         {{ $modulo->codigo }} &middot; {{ $modulo->nombre }}
                     </option>
                 @endforeach
             </select>
-            <div class="form-text">La version se calcula sola. Los modulos en borrador no aparecen.</div>
+            <div class="form-text">La versión se calcula sola. Los módulos en borrador no aparecen.</div>
         @endif
     </div>
 
     <div class="col-md-6 mb-3">
         <label for="cohorte_id" class="form-label">Cohorte (opcional)</label>
         <select name="cohorte_id" id="cohorte_id" class="form-select @error('cohorte_id') is-invalid @enderror">
-            <option value="">-- Modulo suelto --</option>
+            <option value="">-- Módulo suelto --</option>
             @foreach ($cohortes as $cohorte)
                 <option value="{{ $cohorte->id }}" @selected(old('cohorte_id', $grupo->cohorte_id) == $cohorte->id)>
                     {{ $cohorte->nombre }}
@@ -66,7 +66,7 @@
                 </option>
             @endforeach
         </select>
-        <div class="form-text">Solo docentes activos. Se valida que no tenga choque de horario.</div>
+        <div class="form-text">Solo docentes activos. Se válida que no tenga choque de horario.</div>
     </div>
 
     <div class="col-md-6 mb-3">
@@ -92,13 +92,13 @@
                class="form-control @error('fecha_fin') is-invalid @enderror">
     </div>
     <div class="col-6 col-md-3 mb-3">
-        <label for="cupo_minimo" class="form-label">Cupo minimo <span class="text-danger">*</span></label>
+        <label for="cupo_minimo" class="form-label">Cupo mínimo <span class="text-danger">*</span></label>
         <input type="number" name="cupo_minimo" id="cupo_minimo" min="1" required
                value="{{ old('cupo_minimo', $grupo->cupo_minimo) }}"
                class="form-control @error('cupo_minimo') is-invalid @enderror">
     </div>
     <div class="col-6 col-md-3 mb-3">
-        <label for="cupo_maximo" class="form-label">Cupo maximo</label>
+        <label for="cupo_maximo" class="form-label">Cupo máximo</label>
         <input type="number" name="cupo_maximo" id="cupo_maximo" min="1"
                value="{{ old('cupo_maximo', $grupo->cupo_maximo) }}"
                class="form-control @error('cupo_maximo') is-invalid @enderror">

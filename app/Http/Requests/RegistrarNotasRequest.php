@@ -24,7 +24,7 @@ class RegistrarNotasRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'notas.required' => 'No se envio ninguna nota.',
+            'notas.required' => 'No se envió ninguna nota.',
             'notas.*.numeric' => 'Las notas deben ser numericas.',
             'notas.*.between' => 'Cada nota debe estar entre 0 y 100.',
         ];

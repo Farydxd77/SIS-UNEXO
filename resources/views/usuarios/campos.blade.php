@@ -28,7 +28,7 @@
     </div>
 
     <div class="col-md-6 mb-3">
-        <label for="telefono" class="form-label">Telefono <span class="text-danger">*</span></label>
+        <label for="telefono" class="form-label">Teléfono <span class="text-danger">*</span></label>
         <input type="text" class="form-control @error('telefono') is-invalid @enderror"
                id="telefono" name="telefono" value="{{ old('telefono', $usuario->telefono ?? '') }}" required>
         @error('telefono') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -61,7 +61,7 @@
         <label for="password" class="form-label">
             Contraseña
             @if (isset($usuario))
-                <span class="text-secondary small">(dejala vacia para no cambiarla)</span>
+                <span class="text-secondary small">(dejala vacía para no cambiarla)</span>
             @else
                 <span class="text-danger">*</span>
             @endif
@@ -81,15 +81,15 @@
 <hr>
 
 <div class="mb-3">
-    <label class="form-label">Roles</label>
+    <label class="form-label">Rol</label>
     <div class="border rounded p-3">
         @forelse ($roles as $rol)
             {{--
-                name="roles[]" con corchetes = llega al servidor como array.
-                El value es el id, que es lo que sync() necesita.
+                Un usuario tiene un solo rol: radios que comparten name="roles[]".
+                Llega como array de un elemento, que es lo que sync() necesita.
             --}}
             <div class="form-check">
-                <input type="checkbox"
+                <input type="radio"
                        class="form-check-input"
                        id="rol_{{ $rol->id }}"
                        name="roles[]"
@@ -121,5 +121,5 @@
     <input type="checkbox" class="form-check-input" role="switch"
            id="activo" name="activo" value="1"
            @checked(old('activo', $usuario->activo ?? true))>
-    <label class="form-check-label" for="activo">Cuenta activa (puede iniciar sesion)</label>
+    <label class="form-check-label" for="activo">Cuenta activa (puede iniciar sesión)</label>
 </div>

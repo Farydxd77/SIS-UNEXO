@@ -31,10 +31,10 @@ enum EstadoMatricula: string
     public function descripcion(): string
     {
         return match ($this) {
-            self::Reservada => 'Inscrito, pendiente de pago. Cuenta para el cupo minimo.',
+            self::Reservada => 'Inscrito, pendiente de pago. Cuenta para el cupo mínimo.',
             self::Activa => 'Confirmado. Ve el enlace de Meet.',
-            self::Retirada => 'Abandono despues de empezar. Se conserva el registro.',
-            self::Finalizada => 'Termino el modulo, con nota y resultado.',
+            self::Retirada => 'Abandono después de empezar. Se conserva el registro.',
+            self::Finalizada => 'Termino el módulo, con nota y resultado.',
             self::Anulada => 'Nunca se concreto, o su grupo se cancelo.',
         };
     }

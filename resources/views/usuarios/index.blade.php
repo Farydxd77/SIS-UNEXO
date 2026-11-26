@@ -53,7 +53,7 @@
                         <th>Nombre completo</th>
                         <th>Documento</th>
                         <th>Correo</th>
-                        <th>Telefono</th>
+                        <th>Teléfono</th>
                         <th>Roles</th>
                         <th>Estado</th>
                         <th class="text-end" style="width:120px">Acciones</th>

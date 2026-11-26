@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titulo', 'Editar modulo')
+@section('titulo', 'Editar módulo')
 
 @section('content')
 

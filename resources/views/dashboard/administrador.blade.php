@@ -4,66 +4,162 @@
 
 @section('content')
 
-    {{-- Cifras del sitio, como las de la portada de moodle.org. --}}
-    <div class="row g-4 pb-4 mb-4 border-bottom">
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Administración del sitio</div>
+            <h1 class="mb-1">Panel del administrador</h1>
+            <p class="text-secondary mb-0">Hola, {{ auth()->user()->name }}. Este es el estado de UNEXO hoy, {{ now()->locale('es')->isoFormat('D [de] MMMM [de] YYYY') }}.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('matriculas.create') }}" class="btn btn-danger"><i class="bi bi-person-plus me-1"></i>Inscribir alumno</a>
+            <a href="{{ route('cohortes.create') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar-plus me-1"></i>Nueva cohorte</a>
+        </div>
+    </div>
+
+    {{-- Guia: el camino completo, en orden, y lo que quedo a medio hacer. --}}
+    <div class="row g-3 mb-4">
+        <div class="col-xl-7">
+            <div class="acceso-area">
+                <h2 class="h5 mb-1">¿Cómo lanzo un programa?</h2>
+                <p class="text-secondary small mb-3">Sigue estos pasos en orden. Cada uno te lleva a la pantalla correcta.</p>
+                <ol class="list-group list-group-flush">
+                    @foreach ([
+                        ['Crea el programa con sus módulos', 'Todo en una sola pantalla: datos, módulos nuevos y existentes.', 'Nuevo programa', route('programas.create')],
+                        ['Abre el programa', 'Cuando tiene todos sus módulos, pásalo de borrador a abierto.', 'Ver programas', route('programas.index')],
+                        ['Crea una cohorte', 'Es la edición con fechas. Genera sola un grupo por cada módulo.', 'Nueva cohorte', route('cohortes.create')],
+                        ['Asigna docentes, horarios y Meet', 'Se completa todo en una sola pantalla, desde la cohorte.', 'Ver cohortes', route('cohortes.index')],
+                        ['Inscribe a los alumnos', 'Busca a la persona por su documento y elige la cohorte o el módulo.', 'Inscribir alumno', route('matriculas.create')],
+                    ] as [$titulo, $ayuda, $boton, $destino])
+                        <li class="list-group-item d-flex align-items-center gap-3 px-0">
+                            <span class="badge text-bg-dark">{{ $loop->iteration }}</span>
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold">{{ $titulo }}</div>
+                                <div class="small text-secondary">{{ $ayuda }}</div>
+                            </div>
+                            <a href="{{ $destino }}" class="btn btn-sm btn-outline-primary text-nowrap">{{ $boton }}</a>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="acceso-area">
+                <h2 class="h5 mb-1">Pendientes</h2>
+                <p class="text-secondary small mb-3">Lo que quedó a medio hacer y el paso que sigue.</p>
+                <ul class="list-group list-group-flush">
+                    @foreach ($programasEnBorrador as $programa)
+                        @php
+                            $faltan = max(0, $programa->cantidad_modulos - $programa->modulos_count);
+                        @endphp
+                        <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                            <div class="flex-grow-1 small">
+                                <div class="fw-semibold">{{ $programa->nombre }}</div>
+                                <div class="text-secondary">
+                                    {{ $faltan > 0 ? "Programa en borrador: le faltan {$faltan} módulo(s)." : 'Programa en borrador: ya está listo para abrir.' }}
+                                </div>
+                            </div>
+                            @if ($faltan > 0)
+                                <a href="{{ route('programas.edit', $programa) }}" class="btn btn-sm btn-outline-primary text-nowrap">Agregar módulos</a>
+                            @else
+                                <a href="{{ route('programas.show', $programa) }}" class="btn btn-sm btn-outline-primary text-nowrap">Abrirlo</a>
+                            @endif
+                        </li>
+                    @endforeach
+
+                    @foreach ($programasSinCohorte as $programa)
+                        <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                            <div class="flex-grow-1 small">
+                                <div class="fw-semibold">{{ $programa->nombre }}</div>
+                                <div class="text-secondary">Programa abierto, pero sin ninguna cohorte.</div>
+                            </div>
+                            <a href="{{ route('cohortes.create', ['programa' => $programa->id]) }}" class="btn btn-sm btn-outline-primary text-nowrap">Crear cohorte</a>
+                        </li>
+                    @endforeach
+
+                    @foreach ($cohortesPorCompletar as $cohorte)
+                        <li class="list-group-item d-flex align-items-center gap-2 px-0">
+                            <div class="flex-grow-1 small">
+                                <div class="fw-semibold">{{ $cohorte->nombre }}</div>
+                                <div class="text-secondary">{{ $cohorte->grupos_por_completar_count }} grupo(s) sin docente u horario.</div>
+                            </div>
+                            <a href="{{ route('cohortes.asignar', $cohorte) }}" class="btn btn-sm btn-outline-primary text-nowrap">Completar</a>
+                        </li>
+                    @endforeach
+
+                    @if ($programasEnBorrador->isEmpty() && $programasSinCohorte->isEmpty() && $cohortesPorCompletar->isEmpty())
+                        <li class="list-group-item px-0 text-secondary small">
+                            <i class="bi bi-check-circle text-success me-1"></i>Todo al día: no hay nada a medio hacer.
+                        </li>
+                    @endif
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    {{-- Cifras del sitio. --}}
+    <div class="row g-3 mb-4">
         @foreach ([
-            ['bi-people', $totalUsuarios, 'Usuarios activos', "{$totalDocentes} docentes · {$totalEstudiantes} estudiantes"],
-            ['bi-journal-bookmark', $totalProgramas, 'Programas', "{$programasAbiertos} abiertos"],
-            ['bi-book', $totalModulos, 'Modulos', "{$modulosAbiertos} abiertos"],
-            ['bi-person-check', $matriculasVigentes, 'Matriculas vigentes', "en {$totalCohortes} cohorte(s)"],
-        ] as [$icono, $valor, $etiqueta, $detalle])
-            <div class="col-6 col-lg-3">
-                <div class="cifra d-flex align-items-center gap-3">
-                    <i class="bi {{ $icono }}"></i>
-                    <div>
-                        <div class="numero">{{ number_format($valor) }}</div>
-                        <div class="etiqueta">{{ $etiqueta }}</div>
-                        <div class="small text-secondary">{{ $detalle }}</div>
+            ['bi-people', $totalUsuarios, 'Usuarios activos', "{$totalDocentes} docentes · {$totalEstudiantes} estudiantes", route('usuarios.index')],
+            ['bi-journal-bookmark', $totalProgramas, 'Programas', "{$programasAbiertos} abiertos", route('programas.index')],
+            ['bi-book', $totalModulos, 'Módulos', "{$modulosAbiertos} abiertos", route('modulos.index')],
+            ['bi-person-check', $matriculasVigentes, 'Matrículas vigentes', "en {$totalCohortes} cohorte(s)", route('matriculas.index')],
+        ] as [$icono, $valor, $etiqueta, $detalle, $destino])
+            <div class="col-6 col-xl-3">
+                <a href="{{ $destino }}" class="tarjeta-cifra">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="etiqueta">{{ $etiqueta }}</span>
+                        <i class="bi {{ $icono }}"></i>
                     </div>
+                    <div class="numero">{{ number_format($valor) }}</div>
+                    <div class="detalle">{{ $detalle }}</div>
+                </a>
+            </div>
+        @endforeach
+    </div>
+
+    {{-- Accesos directos por area. --}}
+    <div class="row g-3 mb-4">
+        @foreach ([
+            ['bi-people', 'Usuarios', 'Cuentas, datos personales y roles del sistema.', [
+                ['Ver lista de usuarios', route('usuarios.index')],
+                ['Agregar un usuario', route('usuarios.create')],
+                ['Definir roles', route('roles.index')],
+            ]],
+            ['bi-journal-bookmark', 'Catálogo', 'Programas y los módulos que los componen.', [
+                ['Gestionar programas', route('programas.index')],
+                ['Gestionar módulos', route('modulos.index')],
+                ['Ver la oferta pública', route('oferta.index')],
+            ]],
+            ['bi-calendar3', 'Planificación', 'Ediciones de cada programa y sus grupos.', [
+                ['Cohortes vigentes', route('cohortes.index')],
+                ['Crear una cohorte', route('cohortes.create')],
+                ['Historial de cohortes', route('cohortes.index', ['vista' => 'historial'])],
+                ['Gestionar grupos', route('grupos.index')],
+            ]],
+            ['bi-person-check', 'Matrículas', 'Inscripciones manuales y las que llegan del CRM.', [
+                ['Inscribir un alumno', route('matriculas.create')],
+                ['Ver matrículas', route('matriculas.index')],
+            ]],
+        ] as [$icono, $categoria, $descripcion, $enlaces])
+            <div class="col-md-6 col-xl-3">
+                <div class="acceso-area">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="bi {{ $icono }}"></i>
+                        <h2 class="h5 mb-0">{{ $categoria }}</h2>
+                    </div>
+                    <p class="text-secondary small mb-2">{{ $descripcion }}</p>
+                    <ul class="list-unstyled mb-0">
+                        @foreach ($enlaces as [$texto, $url])
+                            <li><a href="{{ $url }}"><i class="bi bi-chevron-right me-1"></i>{{ $texto }}</a></li>
+                        @endforeach
+                    </ul>
                 </div>
             </div>
         @endforeach
     </div>
 
-    {{-- Como la pestana "General" de Moodle: categoria a la izquierda, enlaces a la derecha. --}}
-    @foreach ([
-        ['Usuarios', 'Cuentas, datos personales y roles del sistema.', [
-            ['Ver lista de usuarios', route('usuarios.index')],
-            ['Agregar un usuario', route('usuarios.create')],
-            ['Definir roles', route('roles.index')],
-        ]],
-        ['Catalogo', 'Lo que UNEXO ofrece: programas y los modulos que los componen.', [
-            ['Gestionar programas', route('programas.index')],
-            ['Gestionar modulos', route('modulos.index')],
-            ['Ver la oferta publica', route('oferta.index')],
-        ]],
-        ['Planificacion', 'Ediciones de cada programa y los grupos que se dictan.', [
-            ['Cohortes vigentes', route('cohortes.index')],
-            ['Crear una cohorte', route('cohortes.create')],
-            ['Historial de cohortes', route('cohortes.index', ['vista' => 'historial'])],
-            ['Gestionar grupos', route('grupos.index')],
-        ]],
-        ['Matriculas', 'Inscripciones manuales y las que llegan del CRM por la API.', [
-            ['Inscribir un alumno', route('matriculas.create')],
-            ['Ver matriculas', route('matriculas.index')],
-        ]],
-    ] as [$categoria, $descripcion, $enlaces])
-        <div class="row py-3 {{ $loop->last ? '' : 'border-bottom' }}">
-            <div class="col-md-4 col-lg-3 mb-2 mb-md-0">
-                <h5 class="mb-1">{{ $categoria }}</h5>
-                <div class="small text-secondary">{{ $descripcion }}</div>
-            </div>
-            <div class="col-md-8 col-lg-9">
-                <div class="row">
-                    @foreach ($enlaces as [$texto, $url])
-                        <div class="col-sm-6 py-1"><a href="{{ $url }}">{{ $texto }}</a></div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    @endforeach
-
-    <div class="row g-4 mt-2">
+    <div class="row g-3">
         <div class="col-xl-8">
             <h5 class="mb-3">Grupos en convocatoria</h5>
             <div class="table-responsive mb-4">
@@ -150,7 +246,7 @@
                             <td class="text-end fw-semibold">{{ $total }}</td>
                         </tr>
                     @empty
-                        <tr><td class="text-secondary">Todavia no hay grupos.</td></tr>
+                        <tr><td class="text-secondary">Todavía no hay grupos.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -159,21 +255,21 @@
                 <h5 class="mb-0">Actividad reciente</h5>
                 <a href="{{ route('matriculas.index') }}" class="small">Ver todas</a>
             </div>
-            <ul class="list-unstyled mb-0">
+            <ul class="list-unstyled mb-0 bg-white border px-3">
                 @forelse ($ultimasMatriculas as $matricula)
                     <li class="d-flex gap-3 py-3 {{ $loop->last ? '' : 'border-bottom' }}">
                         <span class="avatar flex-shrink-0">
                             {{ mb_strtoupper(mb_substr($matricula->estudiante->name, 0, 1).mb_substr($matricula->estudiante->apellidos ?? '', 0, 1)) }}
                         </span>
                         <div class="small">
-                            <div><strong>{{ $matricula->estudiante->nombre_completo }}</strong> se inscribio en {{ $matricula->grupo->modulo->nombre }}</div>
+                            <div><strong>{{ $matricula->estudiante->nombre_completo }}</strong> se inscribió en {{ $matricula->grupo->modulo->nombre }}</div>
                             <div class="text-secondary">
                                 {{ $matricula->created_at->locale('es')->diffForHumans() }} &middot; {{ $matricula->origen->etiqueta() }}
                             </div>
                         </div>
                     </li>
                 @empty
-                    <li class="text-secondary py-3">Sin inscripciones todavia.</li>
+                    <li class="text-secondary py-3">Sin inscripciones todavía.</li>
                 @endforelse
             </ul>
         </div>

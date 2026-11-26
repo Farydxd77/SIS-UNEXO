@@ -115,7 +115,7 @@ class Grupo extends Model
         return max(0, $this->cupo_maximo - $inscritos);
     }
 
-    /** RN 4.2 y 4.3: en convocatoria o habilitado, y con lugar. */
+    /** RN 4.2 y 4.3: en convocatoria, habilitado o en curso, y con lugar. */
     public function aceptaInscripcionesAhora(): bool
     {
         return $this->estado->admiteInscripciones() && $this->cuposDisponibles() !== 0;
@@ -138,7 +138,7 @@ class Grupo extends Model
     {
         $modulo = $this->relationLoaded('modulo') ? $this->modulo : $this->modulo()->first();
 
-        return ($modulo?->nombre ?? 'Modulo').' - Version '.$this->version;
+        return ($modulo?->nombre ?? 'Módulo').' - Versión '.$this->version;
     }
 
     /** Ej: "Lun 19:00-21:00, Mie 19:00-21:00" */
@@ -179,7 +179,7 @@ class Grupo extends Model
         $faltan = [];
 
         if (! $this->alcanzoCupoMinimo()) {
-            $faltan[] = 'faltan '.($this->cupo_minimo - $this->inscritosVigentes()).' inscritos para el cupo minimo';
+            $faltan[] = 'faltan '.($this->cupo_minimo - $this->inscritosVigentes()).' inscritos para el cupo mínimo';
         }
         if ($this->docente_id === null) {
             $faltan[] = 'no tiene docente asignado';
@@ -232,9 +232,6 @@ class Grupo extends Model
 
     public function scopeAdmiteInscripciones(Builder $query): void
     {
-        $query->whereIn('estado', [
-            EstadoGrupo::EnConvocatoria->value,
-            EstadoGrupo::Habilitado->value,
-        ]);
+        $query->whereIn('estado', EstadoGrupo::admitenInscripciones());
     }
 }

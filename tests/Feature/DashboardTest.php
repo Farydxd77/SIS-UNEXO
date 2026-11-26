@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EstadoCohorte;
+use App\Enums\EstadoComercial;
 use App\Enums\EstadoMatricula;
 use App\Enums\ResultadoMatricula;
 use App\Models\Cohorte;
@@ -48,30 +49,63 @@ class DashboardTest extends TestCase
             ->assertSee('Usuarios activos');
     }
 
+    public function test_el_administrador_ve_los_pendientes_con_su_siguiente_paso(): void
+    {
+        $borrador = Programa::factory()->create([
+            'nombre' => 'Programa A Medias',
+            'cantidad_modulos' => 3,
+            'estado_comercial' => EstadoComercial::Borrador,
+        ]);
+        $sinCohorte = Programa::factory()->create([
+            'nombre' => 'Programa Sin Edición',
+            'estado_comercial' => EstadoComercial::Abierto,
+        ]);
+        $cohorte = Cohorte::factory()->create(['nombre' => 'Cohorte Sin Docente', 'estado' => EstadoCohorte::Planificado]);
+        Grupo::factory()->create(['cohorte_id' => $cohorte->id, 'docente_id' => null]);
+
+        $this->actingAs($this->usuarioCon($this->rolAdmin))
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder(['Programa A Medias', 'le faltan 3 módulo(s)'])
+            ->assertSee(route('programas.edit', $borrador))
+            ->assertSee(route('cohortes.create', ['programa' => $sinCohorte->id]))
+            ->assertSeeInOrder(['Cohorte Sin Docente', '1 grupo(s) sin docente u horario'])
+            ->assertSee(route('cohortes.asignar', $cohorte));
+    }
+
+    public function test_el_area_personal_del_administrador_no_es_la_administracion_del_sitio(): void
+    {
+        $this->actingAs($this->usuarioCon($this->rolAdmin))
+            ->get(route('area-personal'))
+            ->assertOk()
+            ->assertSee('Área personal')
+            ->assertDontSee('Panel del administrador');
+    }
+
     public function test_el_docente_ve_solo_sus_grupos(): void
     {
         $docente = $this->usuarioCon($this->rolDocente);
         $otroDocente = $this->usuarioCon($this->rolDocente);
 
-        $mio = Modulo::factory()->create(['nombre' => 'Modulo Mio']);
+        $mio = Modulo::factory()->create(['nombre' => 'Módulo Mio']);
         Grupo::factory()->create(['modulo_id' => $mio->id, 'docente_id' => $docente->id]);
 
-        $ajeno = Modulo::factory()->create(['nombre' => 'Modulo Ajeno']);
+        $ajeno = Modulo::factory()->create(['nombre' => 'Módulo Ajeno']);
         Grupo::factory()->create(['modulo_id' => $ajeno->id, 'docente_id' => $otroDocente->id]);
 
         $this->actingAs($docente)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Mis grupos')
-            ->assertSee('Modulo Mio')
-            ->assertDontSee('Modulo Ajeno');
+            ->assertSee('Módulo Mio')
+            ->assertDontSee('Módulo Ajeno');
     }
 
     public function test_el_estudiante_ve_su_avance(): void
     {
         $alumno = $this->usuarioCon($this->rolEstudiante);
 
-        $modulo = Modulo::factory()->create(['nombre' => 'Modulo Inscrito']);
+        $modulo = Modulo::factory()->create(['nombre' => 'Módulo Inscrito']);
         $grupo = Grupo::factory()->create(['modulo_id' => $modulo->id]);
 
         Matricula::factory()->create([
@@ -83,8 +117,8 @@ class DashboardTest extends TestCase
         $this->actingAs($alumno)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Mi avance academico')
-            ->assertSee('Modulo Inscrito');
+            ->assertSee('Mi avance académico')
+            ->assertSee('Módulo Inscrito');
     }
 
     public function test_el_estudiante_ve_su_programa_con_los_modulos_que_le_faltan(): void
@@ -95,11 +129,11 @@ class DashboardTest extends TestCase
         $actual = Cohorte::factory()->create(['programa_id' => $programa->id, 'estado' => EstadoCohorte::EnCurso]);
         $cursado = Grupo::factory()->create([
             'cohorte_id' => $actual->id,
-            'modulo_id' => Modulo::factory()->create(['nombre' => 'Modulo Cursado'])->id,
+            'modulo_id' => Modulo::factory()->create(['nombre' => 'Módulo Cursado'])->id,
         ]);
         $siguiente = Grupo::factory()->create([
             'cohorte_id' => $actual->id,
-            'modulo_id' => Modulo::factory()->create(['nombre' => 'Modulo Siguiente'])->id,
+            'modulo_id' => Modulo::factory()->create(['nombre' => 'Módulo Siguiente'])->id,
         ]);
         // Programa completo: una matricula en cada grupo de la cohorte.
         Matricula::factory()->create([
@@ -128,8 +162,8 @@ class DashboardTest extends TestCase
         $this->actingAs($alumno)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSeeInOrder(['Mis programas', 'Programa del Alumno', 'Modulo Cursado', 'Aprobado', 'Modulo Siguiente', 'Reservada'])
-            ->assertSee('1 de 2 modulo(s) aprobado(s)')
+            ->assertSeeInOrder(['Mis programas', 'Programa del Alumno', 'Módulo Cursado', 'Aprobado', 'Módulo Siguiente', 'Reservada'])
+            ->assertSee('1 de 2 módulo(s) aprobado(s)')
             ->assertSeeInOrder(['Programas anteriores', 'Cohorte Pasada'])
             ->assertDontSee('Cohorte Ajena');
     }
@@ -142,7 +176,7 @@ class DashboardTest extends TestCase
         $cohorte = Cohorte::factory()->create(['estado' => EstadoCohorte::EnCurso]);
         $grupo = Grupo::factory()->create([
             'cohorte_id' => $cohorte->id,
-            'modulo_id' => Modulo::factory()->create(['nombre' => 'Modulo Tomado Suelto'])->id,
+            'modulo_id' => Modulo::factory()->create(['nombre' => 'Módulo Tomado Suelto'])->id,
         ]);
         Grupo::factory()->create(['cohorte_id' => $cohorte->id]);
 
@@ -155,7 +189,7 @@ class DashboardTest extends TestCase
         $this->actingAs($alumno)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSeeInOrder(['Mis modulos sueltos', 'Modulo Tomado Suelto'])
+            ->assertSeeInOrder(['Mis módulos sueltos', 'Módulo Tomado Suelto'])
             ->assertDontSee('Mis programas')
             ->assertDontSee('Avance del programa');
     }

@@ -101,14 +101,14 @@ abstract class GrupoRequest extends FormRequest
 
         // RN 3.2 (solo al crear: un grupo existente ya paso este control).
         if (! $this->grupoActual() && $modulo?->estado_comercial === EstadoComercial::Borrador) {
-            $validator->errors()->add('modulo_id', "El modulo \"{$modulo->nombre}\" esta en borrador: no se pueden abrir grupos de el.");
+            $validator->errors()->add('modulo_id', "El módulo \"{$modulo->nombre}\" está en borrador: no se pueden abrir grupos de él.");
         }
 
         if ($this->filled('cohorte_id') && $modulo) {
             $cohorte = Cohorte::with('programa')->find($this->input('cohorte_id'));
 
             if (! $cohorte->programa->modulos()->whereKey($modulo->id)->exists()) {
-                $validator->errors()->add('cohorte_id', "El modulo \"{$modulo->nombre}\" no forma parte del programa de la cohorte \"{$cohorte->nombre}\".");
+                $validator->errors()->add('cohorte_id', "El módulo \"{$modulo->nombre}\" no forma parte del programa de la cohorte \"{$cohorte->nombre}\".");
             }
         }
     }
@@ -125,7 +125,7 @@ abstract class GrupoRequest extends FormRequest
         if (! $docente->esDocente()) {
             $validator->errors()->add('docente_id', "{$docente->nombre_completo} no tiene rol docente.");
         } elseif (! $docente->activo) {
-            $validator->errors()->add('docente_id', "{$docente->nombre_completo} esta desactivado.");
+            $validator->errors()->add('docente_id', "{$docente->nombre_completo} está desactivado.");
         }
     }
 
@@ -182,19 +182,19 @@ abstract class GrupoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'modulo_id.required' => 'Elige el modulo del grupo.',
-            'modulo_id.exists' => 'El modulo elegido no existe.',
+            'modulo_id.required' => 'Elige el módulo del grupo.',
+            'modulo_id.exists' => 'El módulo elegido no existe.',
             'cohorte_id.exists' => 'La cohorte elegida no existe.',
             'docente_id.exists' => 'El docente elegido no existe.',
             'fecha_inicio.required' => 'La fecha de inicio es obligatoria.',
             'fecha_fin.required' => 'La fecha de fin es obligatoria.',
             'fecha_fin.after_or_equal' => 'La fecha de fin no puede ser anterior a la de inicio.',
-            'cupo_minimo.required' => 'El cupo minimo es obligatorio.',
-            'cupo_minimo.min' => 'El cupo minimo debe ser al menos 1.',
-            'cupo_maximo.gte' => 'El cupo maximo no puede ser menor que el minimo.',
-            'enlace_meet.url' => 'El enlace de Meet debe ser una URL valida (https://meet.google.com/...).',
-            'horarios.*.dia_semana.required' => 'Cada fila de horario necesita un dia.',
-            'horarios.*.dia_semana.between' => 'El dia de la semana no es valido.',
+            'cupo_minimo.required' => 'El cupo mínimo es obligatorio.',
+            'cupo_minimo.min' => 'El cupo mínimo debe ser al menos 1.',
+            'cupo_maximo.gte' => 'El cupo máximo no puede ser menor que el mínimo.',
+            'enlace_meet.url' => 'El enlace de Meet debe ser una URL válida (https://meet.google.com/...).',
+            'horarios.*.dia_semana.required' => 'Cada fila de horario necesita un día.',
+            'horarios.*.dia_semana.between' => 'El día de la semana no es válido.',
             'horarios.*.hora_inicio.required' => 'Cada fila de horario necesita hora de inicio.',
             'horarios.*.hora_inicio.date_format' => 'La hora de inicio debe tener formato HH:MM.',
             'horarios.*.hora_fin.required' => 'Cada fila de horario necesita hora de fin.',

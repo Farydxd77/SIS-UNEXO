@@ -5,7 +5,7 @@
 @props(['semilla' => 0, 'alto' => 110, 'ancho' => null])
 
 @php
-    $bases = ['#5b7fa3', '#7d6b98', '#a0705f', '#5f8f7b', '#9a8a5e', '#5f8a99', '#88718a', '#6f8b5c'];
+    $bases = ['#0b2a4a', '#0b7b80', '#1a4675', '#14606b', '#123760', '#0e6f86', '#24507a', '#0f4c5c'];
     $base = $bases[$semilla % count($bases)];
     $variante = intdiv($semilla, count($bases)) % 3;
     $tono = fn (float $alfa, bool $claro = true) => ($claro ? 'rgba(255,255,255,' : 'rgba(0,0,0,').$alfa.')';

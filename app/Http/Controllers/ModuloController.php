@@ -6,8 +6,10 @@ use App\Enums\EstadoComercial;
 use App\Http\Requests\StoreModuloRequest;
 use App\Http\Requests\UpdateModuloRequest;
 use App\Models\Modulo;
+use App\Models\Programa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ModuloController extends Controller
@@ -36,17 +38,36 @@ class ModuloController extends Controller
         ]);
     }
 
-    public function create(): View
+    /**
+     * Con ?programa=ID se llega desde la estructura de un programa: al
+     * guardar, el modulo se agrega al final de ese programa y se vuelve alli.
+     */
+    public function create(Request $request): View
     {
-        return view('modulos.create');
+        return view('modulos.create', [
+            'programa' => Programa::find($request->integer('programa') ?: null),
+        ]);
     }
 
     public function store(StoreModuloRequest $request): RedirectResponse
     {
-        $modulo = Modulo::create($request->validated());
+        $programa = Programa::find($request->validated('programa_id'));
+
+        $modulo = DB::transaction(function () use ($request, $programa) {
+            $modulo = Modulo::create($request->safe()->except('programa_id'));
+
+            $programa?->modulos()->attach($modulo->id, ['orden' => $programa->siguienteOrden()]);
+
+            return $modulo;
+        });
+
+        if ($programa) {
+            return redirect()->route('programas.edit', $programa)
+                ->with('exito', "Módulo \"{$modulo->nombre}\" creado y agregado al programa en la posición {$programa->modulosAsignados()}.");
+        }
 
         return redirect()->route('modulos.show', $modulo)
-            ->with('exito', "Modulo \"{$modulo->nombre}\" creado en estado borrador.");
+            ->with('exito', "Módulo \"{$modulo->nombre}\" creado en estado borrador.");
     }
 
     /** Detalle: en que programas esta y que grupos se abrieron de el. */
@@ -72,7 +93,7 @@ class ModuloController extends Controller
         $modulo->update($request->validated());
 
         return redirect()->route('modulos.show', $modulo)
-            ->with('exito', "Modulo \"{$modulo->nombre}\" actualizado.");
+            ->with('exito', "Módulo \"{$modulo->nombre}\" actualizado.");
     }
 
     /**
@@ -83,15 +104,15 @@ class ModuloController extends Controller
         if ($modulo->tieneActividad()) {
             return redirect()->route('modulos.index')->with(
                 'error',
-                "No se puede eliminar \"{$modulo->nombre}\": esta en ".$modulo->programas()->count()
-                .' programa(s) y tiene '.$modulo->grupos()->count().' grupo(s). Cierralo en lugar de eliminarlo.'
+                "No se puede eliminar \"{$modulo->nombre}\": está en ".$modulo->programas()->count()
+                .' programa(s) y tiene '.$modulo->grupos()->count().' grupo(s). Ciérralo en lugar de eliminarlo.'
             );
         }
 
         $nombre = $modulo->nombre;
         $modulo->delete();
 
-        return redirect()->route('modulos.index')->with('exito', "Modulo \"{$nombre}\" eliminado.");
+        return redirect()->route('modulos.index')->with('exito', "Módulo \"{$nombre}\" eliminado.");
     }
 
     /**
@@ -106,7 +127,7 @@ class ModuloController extends Controller
         $destino = EstadoComercial::tryFrom($datos['estado_comercial']);
 
         if (! $destino) {
-            return back()->with('error', 'Estado no valido.');
+            return back()->with('error', 'Estado no válido.');
         }
 
         if (! $modulo->estado_comercial->puedePasarA($destino)) {
@@ -120,7 +141,7 @@ class ModuloController extends Controller
         if ($destino === EstadoComercial::Abierto && ! $modulo->datosCompletos()) {
             return back()->with(
                 'error',
-                'Para abrir el modulo faltan datos: necesita nombre, descripcion y precio.'
+                'Para abrir el módulo falta: '.implode(', ', $modulo->datosFaltantes()).'.'
             );
         }
 
@@ -128,12 +149,12 @@ class ModuloController extends Controller
         if ($destino === EstadoComercial::Borrador && $modulo->tieneActividad()) {
             return back()->with(
                 'error',
-                'No se puede volver a borrador: el modulo ya esta en programas o tiene grupos abiertos.'
+                'No se puede volver a borrador: el módulo ya está en programas o tiene grupos abiertos.'
             );
         }
 
         $modulo->update(['estado_comercial' => $destino]);
 
-        return back()->with('exito', "Modulo ahora en estado {$destino->etiqueta()}.");
+        return back()->with('exito', "Módulo ahora en estado {$destino->etiqueta()}.");
     }
 }

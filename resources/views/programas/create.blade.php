@@ -4,22 +4,16 @@
 
 @section('content')
 
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white"><h5 class="mb-0">Nuevo programa</h5></div>
-                <div class="card-body">
-                    <form action="{{ route('programas.store') }}" method="POST">
-                        @csrf
-                        @include('programas.campos')
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-unexo">Guardar y asignar modulos</button>
-                            <a href="{{ route('programas.index') }}" class="btn btn-outline-secondary">Cancelar</a>
-                        </div>
-                    </form>
-                </div>
-            </div>
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Catálogo</div>
+            <h1 class="mb-1">Nuevo programa</h1>
+            <p class="text-secondary mb-0">
+                Llena los datos a la izquierda y arma sus módulos a la derecha. Todo se guarda junto, en esta pantalla.
+            </p>
         </div>
     </div>
+
+    @include('programas.formulario', ['programa' => null])
 
 @endsection

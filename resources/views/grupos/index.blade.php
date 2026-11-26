@@ -24,7 +24,7 @@
             </div>
             <div class="col-md-3">
                 <select name="modulo" class="form-select">
-                    <option value="">Modulo</option>
+                    <option value="">Módulo</option>
                     @foreach ($modulos as $m)
                         <option value="{{ $m->id }}" @selected(($filtros['modulo'] ?? '') == $m->id)>{{ $m->nombre }}</option>
                     @endforeach
@@ -72,7 +72,7 @@
                     @forelse ($grupos as $grupo)
                         <tr>
                             <td class="fw-semibold">{{ $grupo->nombre_completo }}</td>
-                            <td class="small">{{ $grupo->cohorte?->nombre ?? 'Modulo suelto' }}</td>
+                            <td class="small">{{ $grupo->cohorte?->nombre ?? 'Módulo suelto' }}</td>
                             <td class="small">{{ $grupo->docente?->nombre_completo ?? '--' }}</td>
                             <td class="small text-nowrap">
                                 {{ $grupo->fecha_inicio->format('d/m/y') }} - {{ $grupo->fecha_fin->format('d/m/y') }}

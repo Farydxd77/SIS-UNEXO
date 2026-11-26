@@ -8,7 +8,7 @@
 
 <div class="mb-3">
     <label for="descripcion" class="form-label">
-        Descripcion <span class="text-secondary small">(opcional)</span>
+        Descripción <span class="text-secondary small">(opcional)</span>
     </label>
     <textarea class="form-control @error('descripcion') is-invalid @enderror"
               id="descripcion" name="descripcion" rows="2">{{ old('descripcion', $rol->descripcion ?? '') }}</textarea>

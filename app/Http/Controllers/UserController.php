@@ -74,7 +74,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('usuarios.index')
-            ->with('exito', "Usuario \"{$usuario->nombre_completo}\" creado. Debera cambiar su contrasena al primer ingreso.");
+            ->with('exito', "Usuario \"{$usuario->nombre_completo}\" creado. Deberá cambiar su contraseña al primer ingreso.");
     }
 
     public function show(User $usuario): View
@@ -135,7 +135,7 @@ class UserController extends Controller
         // RN 1.5 aplicada a la desactivacion: no dejar el sistema sin admin.
         if ($usuario->esAdministrador() && User::otrosAdministradoresActivos($usuario->id) === 0) {
             return redirect()->route('usuarios.index')
-                ->with('error', 'No se puede desactivar al ultimo administrador activo del sistema.');
+                ->with('error', 'No se puede desactivar al último administrador activo del sistema.');
         }
 
         $usuario->update(['activo' => false]);
@@ -166,7 +166,7 @@ class UserController extends Controller
         ]);
 
         return redirect()->route('usuarios.show', $usuario)
-            ->with('exito', "Contrasena restablecida. Temporal para {$usuario->nombre_completo}: {$temporal}")
+            ->with('exito', "Contraseña restablecida. Temporal para {$usuario->nombre_completo}: {$temporal}")
             ->with('password_temporal', $temporal);
     }
 
@@ -191,6 +191,6 @@ class UserController extends Controller
             return null;
         }
 
-        return 'No se puede quitar el rol de administrador ni desactivar al ultimo administrador activo del sistema.';
+        return 'No se puede quitar el rol de administrador ni desactivar al último administrador activo del sistema.';
     }
 }

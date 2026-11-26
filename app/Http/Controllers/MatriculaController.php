@@ -92,11 +92,14 @@ class MatriculaController extends Controller
         $cantidad = $resultado['matriculas']->count();
 
         $mensaje = $datos['tipo'] === 'grupo'
-            ? "{$usuario->nombre_completo} inscrito al modulo suelto, con acceso al Meet."
-            : "{$usuario->nombre_completo} inscrito al programa completo ({$cantidad} modulos), con acceso al Meet.";
+            ? "{$usuario->nombre_completo} inscrito al módulo suelto, con acceso al Meet."
+            : "{$usuario->nombre_completo} inscrito al programa completo ({$cantidad} módulos), con acceso al Meet.";
         if ($resultado['password_temporal']) {
-            $mensaje .= " Se creo su cuenta con la contrasena temporal: {$resultado['password_temporal']}";
+            $mensaje .= " Se creó su cuenta con la contraseña temporal: {$resultado['password_temporal']}";
         }
+        $mensaje .= $resultado['correo_enviado']
+            ? " Se le envió el aviso a {$usuario->email}."
+            : ' No se pudo enviar el correo de aviso: revisa la configuración del correo (MAIL_*).';
 
         return redirect()->route('matriculas.index', ['buscar' => $usuario->documento])
             ->with('exito', $mensaje);
@@ -121,7 +124,7 @@ class MatriculaController extends Controller
             ['motivo_retiro' => ['required', 'string', 'min:5', 'max:1000']],
             [
                 'motivo_retiro.required' => 'El retiro exige un motivo.',
-                'motivo_retiro.min' => 'Describe el motivo del retiro con un poco mas de detalle.',
+                'motivo_retiro.min' => 'Describe el motivo del retiro con un poco más de detalle.',
             ],
         );
 
@@ -142,13 +145,13 @@ class MatriculaController extends Controller
         $matricula->load(['grupo', 'estudiante']);
 
         if ($matricula->grupo->estado !== EstadoGrupo::Cancelado || $matricula->estado !== EstadoMatricula::Anulada) {
-            return back()->with('error', 'Solo se reubican matriculas anuladas de grupos cancelados.');
+            return back()->with('error', 'Solo se reubican matrículas anuladas de grupos cancelados.');
         }
 
         $destino = Grupo::with('modulo')->findOrFail($datos['grupo_id']);
 
         if ($destino->modulo_id !== $matricula->grupo->modulo_id) {
-            return back()->with('error', 'Solo se puede reubicar en un grupo del mismo modulo.');
+            return back()->with('error', 'Solo se puede reubicar en un grupo del mismo módulo.');
         }
 
         try {
@@ -159,10 +162,10 @@ class MatriculaController extends Controller
                     throw new ReglaDeNegocioException("{$destino->nombre_completo} no admite inscripciones.");
                 }
                 if ($destino->matriculas()->where('user_id', $matricula->user_id)->exists()) {
-                    throw new ReglaDeNegocioException("{$matricula->estudiante->nombre_completo} ya esta en {$destino->nombre_completo}.");
+                    throw new ReglaDeNegocioException("{$matricula->estudiante->nombre_completo} ya está en {$destino->nombre_completo}.");
                 }
                 if (! $destino->tieneEspacio()) {
-                    throw new ReglaDeNegocioException("{$destino->nombre_completo} ya alcanzo su cupo maximo.");
+                    throw new ReglaDeNegocioException("{$destino->nombre_completo} ya alcanzó su cupo máximo.");
                 }
 
                 Matricula::create([
@@ -217,12 +220,12 @@ class MatriculaController extends Controller
         if (! $matricula->estado->puedePasarA($destino)) {
             return back()->with(
                 'error',
-                "No se puede pasar la matricula de {$matricula->estado->etiqueta()} a {$destino->etiqueta()}."
+                "No se puede pasar la matrícula de {$matricula->estado->etiqueta()} a {$destino->etiqueta()}."
             );
         }
 
         $matricula->update(['estado' => $destino, ...$extra]);
 
-        return back()->with('exito', "Matricula de {$matricula->estudiante->nombre_completo} ahora {$destino->etiqueta()}.");
+        return back()->with('exito', "Matrícula de {$matricula->estudiante->nombre_completo} ahora {$destino->etiqueta()}.");
     }
 }

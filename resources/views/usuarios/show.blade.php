@@ -29,7 +29,7 @@
                         <dt class="col-sm-4 text-secondary">Correo institucional</dt>
                         <dd class="col-sm-8">{{ $usuario->correo_institucional ?? '--' }}</dd>
 
-                        <dt class="col-sm-4 text-secondary">Telefono</dt>
+                        <dt class="col-sm-4 text-secondary">Teléfono</dt>
                         <dd class="col-sm-8">{{ $usuario->telefono }}</dd>
 
                         <dt class="col-sm-4 text-secondary">Roles</dt>

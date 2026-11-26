@@ -24,11 +24,11 @@
                     </div>
                     <div class="card-body">
                         <dl class="row mb-0 small">
-                            <dt class="col-5 text-secondary">Modulo</dt>
+                            <dt class="col-5 text-secondary">Módulo</dt>
                             <dd class="col-7">{{ $grupo->modulo->nombre }} ({{ $grupo->modulo->horas }}h)</dd>
 
                             <dt class="col-5 text-secondary">Cohorte</dt>
-                            <dd class="col-7">{{ $grupo->cohorte?->nombre ?? 'Modulo suelto' }}</dd>
+                            <dd class="col-7">{{ $grupo->cohorte?->nombre ?? 'Módulo suelto' }}</dd>
 
                             <dt class="col-5 text-secondary">Fechas</dt>
                             <dd class="col-7">
@@ -61,7 +61,7 @@
             <div class="col-12">
                 <div class="card shadow-sm">
                     <div class="card-body text-center text-secondary py-5">
-                        Todavia no tienes grupos asignados.
+                        Todavía no tienes grupos asignados.
                     </div>
                 </div>
             </div>

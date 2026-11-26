@@ -57,10 +57,26 @@ enum EstadoGrupo: string
         return in_array($destino, $this->transicionesPermitidas(), true);
     }
 
-    /** RN 4.2: solo se puede inscribir en grupos en estos estados. */
+    /**
+     * RN 4.2: solo se puede inscribir en grupos en estos estados. Un grupo
+     * en curso sigue admitiendo alumnos; finalizado o cancelado, ya no.
+     *
+     * @return list<self>
+     */
+    public static function admitenInscripciones(): array
+    {
+        return [self::EnConvocatoria, self::Habilitado, self::EnCurso];
+    }
+
     public function admiteInscripciones(): bool
     {
-        return in_array($this, [self::EnConvocatoria, self::Habilitado], true);
+        return in_array($this, self::admitenInscripciones(), true);
+    }
+
+    /** Estados en los que el grupo ya no sigue en pie para una inscripcion a la cohorte. */
+    public static function cerrados(): array
+    {
+        return [self::Finalizado, self::Cancelado];
     }
 
     /** Estados que cuentan para la validacion de choque de horario (RN 3.4). */

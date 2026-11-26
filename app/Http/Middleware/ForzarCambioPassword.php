@@ -27,7 +27,7 @@ class ForzarCambioPassword
 
         if ($usuario && $usuario->debe_cambiar_password && ! $request->routeIs(self::PERMITIDAS)) {
             return redirect()->route('password.cambio')
-                ->with('aviso', 'Por seguridad, debes cambiar tu contrasena antes de continuar.');
+                ->with('aviso', 'Por seguridad, debes cambiar tu contraseña antes de continuar.');
         }
 
         return $next($request);

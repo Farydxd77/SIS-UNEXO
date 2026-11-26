@@ -62,16 +62,17 @@ class Cohorte extends Model
      * Inscribirse a la cohorte crea una matricula en cada uno de sus grupos;
      * quien entro a un solo grupo tomo un modulo suelto. Como las matriculas
      * nunca se borran (RN 4.8), basta con que el alumno este en todos los
-     * grupos. Los cancelados en los que no esta no cuentan: se cancelaron
-     * antes de que se inscribiera.
+     * grupos. Los cancelados o finalizados en los que no esta no cuentan: se
+     * cerraron antes de que se inscribiera (entro con la cohorte en curso).
      *
      * @param  Collection<int, int>  $gruposDelAlumno  ids de los grupos donde tiene matricula
      */
     public function esProgramaCompletoDe(Collection $gruposDelAlumno): bool
     {
-        return $this->grupos->isNotEmpty() && $this->grupos->every(
-            fn (Grupo $grupo) => $gruposDelAlumno->contains($grupo->id) || $grupo->estado === EstadoGrupo::Cancelado
-        );
+        return $this->grupos->contains(fn (Grupo $grupo) => $gruposDelAlumno->contains($grupo->id))
+            && $this->grupos->every(
+                fn (Grupo $grupo) => $gruposDelAlumno->contains($grupo->id) || in_array($grupo->estado, EstadoGrupo::cerrados(), true)
+            );
     }
 
     public function scopeVigentes(Builder $query): void
@@ -81,11 +82,11 @@ class Cohorte extends Model
 
     /**
      * Las ediciones que aun admiten interesados: lo que se ofrece en /oferta
-     * y en el catalogo del CRM.
+     * y en el catalogo del CRM. Una cohorte en curso todavia admite alumnos.
      */
     public function scopeEnOferta(Builder $query): void
     {
-        $query->whereIn('estado', [EstadoCohorte::Planificado, EstadoCohorte::EnConvocatoria]);
+        $query->whereIn('estado', [EstadoCohorte::Planificado, EstadoCohorte::EnConvocatoria, EstadoCohorte::EnCurso]);
     }
 
     /** Finalizadas o canceladas: las cohortes anteriores. */

@@ -1,28 +1,23 @@
 @extends('layouts.app')
 
-@section('titulo', 'Editar programa')
+@section('titulo', 'Programa y módulos')
 
 @section('content')
 
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">Editar: {{ $programa->codigo }} - {{ $programa->nombre }}</h5>
-                </div>
-                <div class="card-body">
-                    <form action="{{ route('programas.update', $programa) }}" method="POST">
-                        @csrf
-                        @method('PUT')
-                        @include('programas.campos')
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-unexo">Actualizar</button>
-                            <a href="{{ route('programas.show', $programa) }}" class="btn btn-outline-secondary">Cancelar</a>
-                        </div>
-                    </form>
-                </div>
-            </div>
+    <div class="encabezado-pagina">
+        <div>
+            <div class="antetitulo">Catálogo &middot; {{ $programa->codigo }}</div>
+            <h1 class="mb-1">{{ $programa->nombre }}</h1>
+            <p class="text-secondary mb-0">
+                <span class="badge text-bg-{{ $programa->estado_comercial->color() }}">{{ $programa->estado_comercial->etiqueta() }}</span>
+                Cambia los datos o los módulos y guarda. Todo se hace en esta pantalla.
+            </p>
         </div>
+        <a href="{{ route('programas.show', $programa) }}" class="btn btn-outline-secondary"><i class="bi bi-eye me-1"></i>Ver ficha y cohortes</a>
     </div>
+
+    @include('programas.siguiente-paso', ['enEdicion' => true])
+
+    @include('programas.formulario')
 
 @endsection

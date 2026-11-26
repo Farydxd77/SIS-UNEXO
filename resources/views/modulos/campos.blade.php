@@ -2,7 +2,7 @@
 
 <div class="row">
     <div class="col-md-3 mb-3">
-        <label for="codigo" class="form-label">Codigo <span class="text-danger">*</span></label>
+        <label for="codigo" class="form-label">Código <span class="text-danger">*</span></label>
         <input type="text" name="codigo" id="codigo" required
                value="{{ old('codigo', $modulo->codigo ?? '') }}"
                class="form-control text-uppercase @error('codigo') is-invalid @enderror">
@@ -20,11 +20,11 @@
 </div>
 
 <div class="mb-3">
-    <label for="descripcion" class="form-label">Descripcion</label>
+    <label for="descripcion" class="form-label">Descripción</label>
     <textarea name="descripcion" id="descripcion" rows="2"
               class="form-control @error('descripcion') is-invalid @enderror">{{ old('descripcion', $modulo->descripcion ?? '') }}</textarea>
     @error('descripcion') <div class="invalid-feedback">{{ $message }}</div> @enderror
-    <div class="form-text">Obligatoria para poder abrir el modulo (RN 2.4).</div>
+    <div class="form-text">Opcional. Es el texto que verán los interesados en la oferta.</div>
 </div>
 
 <div class="mb-3">
@@ -33,7 +33,7 @@
               class="form-control @error('requisitos') is-invalid @enderror">{{ old('requisitos', $modulo->requisitos ?? '') }}</textarea>
     @error('requisitos') <div class="invalid-feedback">{{ $message }}</div> @enderror
     <div class="form-text">
-        <strong>Informativos.</strong> Se muestran al inscribirse pero nunca bloquean la matricula (RN 2.9).
+        <strong>Informativos.</strong> Se muestran al inscribirse pero nunca bloquean la matrícula.
     </div>
 </div>
 
@@ -42,7 +42,7 @@
     <textarea name="temario" id="temario" rows="6"
               class="form-control font-monospace @error('temario') is-invalid @enderror">{{ old('temario', $modulo->temario ?? '') }}</textarea>
     @error('temario') <div class="invalid-feedback">{{ $message }}</div> @enderror
-    <div class="form-text">Un tema por linea. El sistema no almacena material de clase, solo el temario.</div>
+    <div class="form-text">Un tema por línea. El sistema no almacena material de clase, solo el temario.</div>
 </div>
 
 <div class="row">

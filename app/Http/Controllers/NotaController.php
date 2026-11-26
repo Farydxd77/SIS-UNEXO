@@ -23,7 +23,7 @@ class NotaController extends Controller
 
         if (! GrupoController::admiteNotas($grupo)) {
             return redirect()->route('grupos.show', $grupo)
-                ->with('error', "Las notas se cargan cuando el grupo esta en curso o finalizado (ahora: {$grupo->estado->etiqueta()}).");
+                ->with('error', "Las notas se cargan cuando el grupo está en curso o finalizado (ahora: {$grupo->estado->etiqueta()}).");
         }
 
         $grupo->load(['modulo', 'docente']);
@@ -44,14 +44,14 @@ class NotaController extends Controller
     {
         if (! GrupoController::admiteNotas($grupo)) {
             return redirect()->route('grupos.show', $grupo)
-                ->with('error', 'Las notas se cargan cuando el grupo esta en curso o finalizado.');
+                ->with('error', 'Las notas se cargan cuando el grupo está en curso o finalizado.');
         }
 
         $resultado = $registrar->ejecutar($grupo, $request->validated('notas'), $request->user());
 
         $mensaje = "{$resultado['guardadas']} nota(s) guardada(s).";
         if ($resultado['finalizadas'] > 0) {
-            $mensaje .= " Todas las notas estan cargadas: {$resultado['finalizadas']} matricula(s) pasaron a finalizada.";
+            $mensaje .= " Todas las notas están cargadas: {$resultado['finalizadas']} matrícula(s) pasaron a finalizada.";
         }
 
         return redirect()->route('grupos.notas.edit', $grupo)->with('exito', $mensaje);

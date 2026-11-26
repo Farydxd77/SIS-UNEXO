@@ -13,8 +13,8 @@
                 <div class="card-header bg-white fw-semibold">Datos oficiales</div>
                 <div class="card-body">
                     <div class="alert alert-secondary small mb-3">
-                        Estos datos salen en los certificados, asi que solo el administrador
-                        puede modificarlos. Si algo esta mal, avisale.
+                        Estos datos salen en los certificados, así que solo el administrador
+                        puede modificarlos. Si algo está mal, avísale.
                     </div>
                     <dl class="row mb-0">
                         <dt class="col-sm-4 text-secondary">Nombres</dt>
@@ -43,21 +43,21 @@
             </div>
 
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white fw-semibold">Lo que si puedes editar</div>
+                <div class="card-header bg-white fw-semibold">Lo que sí puedes editar</div>
                 <div class="card-body">
                     <form action="{{ route('perfil.actualizar') }}" method="POST" class="row g-2 align-items-end">
                         @csrf
                         @method('PUT')
 
                         <div class="col-md-8">
-                            <label for="telefono" class="form-label">Telefono</label>
+                            <label for="telefono" class="form-label">Teléfono</label>
                             <input type="text" name="telefono" id="telefono" required
                                    value="{{ old('telefono', $usuario->telefono) }}"
                                    class="form-control @error('telefono') is-invalid @enderror">
                             @error('telefono') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-4">
-                            <button type="submit" class="btn btn-unexo w-100">Guardar telefono</button>
+                            <button type="submit" class="btn btn-unexo w-100">Guardar teléfono</button>
                         </div>
                     </form>
                 </div>
@@ -65,8 +65,8 @@
 
             <div class="card shadow-sm">
                 <div class="card-body d-flex justify-content-between align-items-center">
-                    <span>Contrasena</span>
-                    <a href="{{ route('password.cambio') }}" class="btn btn-outline-primary btn-sm">Cambiar contrasena</a>
+                    <span>Contraseña</span>
+                    <a href="{{ route('password.cambio') }}" class="btn btn-outline-primary btn-sm">Cambiar contraseña</a>
                 </div>
             </div>
 

@@ -21,11 +21,11 @@
     <div class="row g-3">
         <div class="col-lg-7">
             <div class="card shadow-sm mb-3">
-                <div class="card-header bg-white fw-semibold">Descripcion y requisitos</div>
+                <div class="card-header bg-white fw-semibold">Descripción y requisitos</div>
                 <div class="card-body">
-                    <p>{{ $modulo->descripcion ?? 'Sin descripcion.' }}</p>
+                    <p>{{ $modulo->descripcion ?? 'Sin descripción.' }}</p>
                     <hr>
-                    <div class="small text-secondary mb-1">Requisitos (informativos, no bloquean la matricula)</div>
+                    <div class="small text-secondary mb-1">Requisitos (informativos, no bloquean la matrícula)</div>
                     <p class="mb-0">{{ $modulo->requisitos ?? '--' }}</p>
                 </div>
             </div>
@@ -49,7 +49,7 @@
                 <div class="card-body">
                     <p class="small text-secondary">
                         Actual: <strong>{{ $modulo->estado_comercial->etiqueta() }}</strong>.
-                        Transiciones posibles desde aqui:
+                        Transiciones posibles desde aquí:
                     </p>
                     @forelse ($modulo->estado_comercial->transicionesPermitidas() as $destino)
                         <form action="{{ route('modulos.estado', $modulo) }}" method="POST" class="d-inline">
@@ -77,23 +77,23 @@
                                 <a href="{{ route('programas.show', $programa) }}">{{ $programa->codigo }}</a>
                                 <span class="text-secondary small">{{ $programa->nombre }}</span>
                             </span>
-                            <span class="badge text-bg-light border">posicion {{ $programa->pivot->orden }}</span>
+                            <span class="badge text-bg-light border">posición {{ $programa->pivot->orden }}</span>
                         </li>
                     @empty
-                        <li class="list-group-item text-secondary small">No esta en ningun programa.</li>
+                        <li class="list-group-item text-secondary small">No está en ningún programa.</li>
                     @endforelse
                 </ul>
             </div>
 
             <div class="card shadow-sm">
                 <div class="card-header bg-white fw-semibold">
-                    Grupos abiertos de este modulo ({{ $modulo->grupos->count() }})
+                    Grupos abiertos de este módulo ({{ $modulo->grupos->count() }})
                 </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($modulo->grupos as $grupo)
                         <li class="list-group-item">
                             <div class="d-flex justify-content-between">
-                                <strong>Version {{ $grupo->version }}</strong>
+                                <strong>Versión {{ $grupo->version }}</strong>
                                 <span class="badge text-bg-{{ $grupo->estado->color() }}">{{ $grupo->estado->etiqueta() }}</span>
                             </div>
                             <div class="small text-secondary">
@@ -103,7 +103,7 @@
                             </div>
                         </li>
                     @empty
-                        <li class="list-group-item text-secondary small">Nunca se ha abierto un grupo de este modulo.</li>
+                        <li class="list-group-item text-secondary small">Nunca se ha abierto un grupo de este módulo.</li>
                     @endforelse
                 </ul>
             </div>

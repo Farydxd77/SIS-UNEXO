@@ -10,7 +10,7 @@ services:
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
-        value: Laravel
+        value: UNEXO
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
@@ -20,7 +20,7 @@ services:
       - key: APP_URL
         sync: false
       - key: APP_LOCALE
-        value: en
+        value: es
       - key: LOG_CHANNEL
         value: stderr
       - key: LOG_LEVEL
@@ -46,3 +46,21 @@ services:
       # "php artisan crm:token".
       - key: CRM_API_REQUIERE_TOKEN
         value: "false"
+      # Correo (aviso de matricula y "¿Olvidaste tu contraseña?"). Con Gmail:
+      # MAIL_USERNAME y MAIL_FROM_ADDRESS = el correo; MAIL_PASSWORD = la
+      # "contraseña de aplicacion" de 16 letras (no la contraseña normal).
+      # Otro proveedor: cambiar MAIL_HOST y MAIL_PORT por los suyos.
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: UNEXO

@@ -4,33 +4,33 @@
 
 @section('content')
 
-    {{-- Portada al estilo de moodle.org: fondo crema, titulo serif y botones de contorno. --}}
-    <section class="hero-unexo rounded-4 p-4 p-lg-5 mb-5">
+    {{-- Portada: bienvenida sobria con las cifras a la derecha. --}}
+    <section class="hero-unexo p-4 mb-4">
         <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-                <h1 class="mb-3" style="font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.1">Bienvenido a la formacion continua UNEXO</h1>
-                <p class="lead mb-4 text-secondary">
-                    Programas y modulos en linea, con clases en vivo por Meet, docentes
-                    especializados y seguimiento de tu avance academico.
+            <div class="col-lg-8">
+                <h1 class="mb-2">Bienvenido a la formación continua UNEXO</h1>
+                <p class="mb-3 text-secondary">
+                    Programas y módulos en línea, con clases en vivo por Meet, docentes
+                    especializados y seguimiento de tu avance académico.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="#programas" class="btn btn-primary btn-lg btn-pastilla">Ver cursos <i class="bi bi-arrow-right ms-1"></i></a>
+                    <a href="#programas" class="btn btn-primary">Ver cursos</a>
                     @auth
-                        <a href="{{ route('dashboard') }}" class="btn btn-outline-primary btn-lg btn-pastilla">Ir a mi panel</a>
+                        <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Ir a mi panel</a>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-outline-primary btn-lg btn-pastilla">Iniciar sesion</a>
+                        <a href="{{ route('login') }}" class="btn btn-outline-secondary">Iniciar sesión</a>
                     @endauth
                 </div>
             </div>
-            <div class="col-lg-5">
-                <div class="d-flex flex-column gap-4 ps-lg-5">
+            <div class="col-lg-4">
+                <div class="d-flex flex-column gap-3 border-start ps-lg-4">
                     <div class="cifra d-flex align-items-center gap-3">
                         <i class="bi bi-journal-bookmark"></i>
                         <div><div class="numero">{{ $programas->count() }}</div><div class="etiqueta">programas abiertos</div></div>
                     </div>
                     <div class="cifra d-flex align-items-center gap-3">
                         <i class="bi bi-calendar-event"></i>
-                        <div><div class="numero">{{ $proximasCohortes->count() }}</div><div class="etiqueta">proximas cohortes</div></div>
+                        <div><div class="numero">{{ $proximasCohortes->count() }}</div><div class="etiqueta">próximas cohortes</div></div>
                     </div>
                     <div class="cifra d-flex align-items-center gap-3">
                         <i class="bi bi-camera-video"></i>
@@ -41,8 +41,8 @@
         </div>
     </section>
 
-    <section id="programas" class="mb-5">
-        <h3 class="text-unexo mb-3">Cursos disponibles</h3>
+    <section id="programas" class="mb-4">
+        <h2 class="h3 border-bottom pb-2 mb-3">Cursos disponibles</h2>
         <div class="row g-3">
             @forelse ($programas as $programa)
                 <div class="col-sm-6 col-xl-3">
@@ -54,7 +54,7 @@
                             <p class="card-text small text-secondary mb-0">{{ Str::limit($programa->descripcion, 140) }}</p>
                         </div>
                         <div class="card-footer bg-white d-flex justify-content-between small">
-                            <span><i class="bi bi-book me-1"></i>{{ $programa->modulos_count }} modulo(s)</span>
+                            <span><i class="bi bi-book me-1"></i>{{ $programa->modulos_count }} módulo(s)</span>
                             <span class="fw-semibold">Bs {{ number_format($programa->precio_contado, 2) }}</span>
                         </div>
                     </div>
@@ -66,7 +66,7 @@
     </section>
 
     <section class="mb-4">
-        <h3 class="text-unexo mb-3">Proximas cohortes</h3>
+        <h2 class="h3 border-bottom pb-2 mb-3">Próximas cohortes</h2>
         <div class="card shadow-sm">
             <div class="table-responsive">
                 <table class="table tabla-compacta align-middle mb-0">

@@ -14,7 +14,7 @@
                         @method('PUT')
 
                         <div class="mb-3">
-                            <label for="nombre" class="form-label">Nombre de la edicion <span class="text-danger">*</span></label>
+                            <label for="nombre" class="form-label">Nombre de la edición <span class="text-danger">*</span></label>
                             <input type="text" name="nombre" id="nombre" required
                                    value="{{ old('nombre', $cohorte->nombre) }}"
                                    class="form-control @error('nombre') is-invalid @enderror">

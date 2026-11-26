@@ -25,7 +25,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="copiar-horario">
                     <i class="bi bi-files me-1"></i>Copiar el horario del primer grupo a todos
                 </button>
-                <span class="small text-secondary">Las fechas y cupos se editan en cada grupo; aqui solo docente, Meet y horario.</span>
+                <span class="small text-secondary">Las fechas y cupos se editan en cada grupo; aquí solo docente, Meet y horario.</span>
             </div>
 
             @foreach ($grupos as $grupo)
@@ -46,7 +46,7 @@
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="d-flex align-items-center gap-2">
                             <span class="badge rounded-pill text-bg-light border">{{ $loop->iteration }}</span>
-                            <span>{{ $grupo->modulo->nombre }} <span class="fw-normal text-secondary">&middot; Version {{ $grupo->version }}</span></span>
+                            <span>{{ $grupo->modulo->nombre }} <span class="fw-normal text-secondary">&middot; Versión {{ $grupo->version }}</span></span>
                         </div>
                         <div class="d-flex align-items-center gap-2 small fw-normal">
                             <span class="text-secondary">{{ $grupo->fecha_inicio->format('d/m/Y') }} - {{ $grupo->fecha_fin->format('d/m/Y') }}</span>

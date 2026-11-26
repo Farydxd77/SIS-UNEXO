@@ -20,7 +20,7 @@ class InicioTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Iniciar sesion')
+            ->assertSee('Iniciar sesión')
             ->assertSee(route('login'));
     }
 
@@ -29,7 +29,7 @@ class InicioTest extends TestCase
         $abierto = Programa::factory()->abierto()->create(['nombre' => 'Programa Abierto']);
         Programa::factory()->create(['nombre' => 'Programa Borrador']);
 
-        Cohorte::factory()->create(['programa_id' => $abierto->id, 'nombre' => 'Cohorte Proxima']);
+        Cohorte::factory()->create(['programa_id' => $abierto->id, 'nombre' => 'Cohorte Próxima']);
         Cohorte::factory()->create([
             'programa_id' => $abierto->id,
             'nombre' => 'Cohorte Cerrada',
@@ -40,7 +40,7 @@ class InicioTest extends TestCase
             ->assertOk()
             ->assertSee('Programa Abierto')
             ->assertDontSee('Programa Borrador')
-            ->assertSee('Cohorte Proxima')
+            ->assertSee('Cohorte Próxima')
             ->assertDontSee('Cohorte Cerrada');
     }
 
