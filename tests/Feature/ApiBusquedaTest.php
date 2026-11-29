@@ -67,7 +67,7 @@ class ApiBusquedaTest extends TestCase
         $usuario = $grupos['usuario']['resultados'][0];
         $this->assertSame($ana->nombre_completo, $usuario['titulo']);
         $this->assertSame('/usuarios?buscar=ana.quispe%40unexo.test', $usuario['ruta']);
-        $this->assertSame("/catalogo/programas/{$programa->id}", $grupos['programa']['resultados'][0]['ruta']);
+        $this->assertSame("/programas/{$programa->id}", $grupos['programa']['resultados'][0]['ruta']);
         $this->assertSame("/cohortes/{$cohorte->id}", $grupos['cohorte']['resultados'][0]['ruta']);
     }
 

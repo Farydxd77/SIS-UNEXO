@@ -11,41 +11,45 @@ interface Props<T> {
     filas: T[];
     clave: (fila: T) => string | number;
     vacio?: string;
+    /** Clase extra por fila, p. ej. 'table-secondary' para los inactivos. */
+    claseFila?: (fila: T) => string;
 }
 
-/** Tabla responsive (scroll horizontal propio, nunca el de la pagina). */
-export function Tabla<T>({ columnas, filas, clave, vacio = 'No hay registros para mostrar.' }: Props<T>) {
+/** Tabla como en las vistas Blade: card > table-responsive > table table-hover align-middle. */
+export function Tabla<T>({ columnas, filas, clave, vacio = 'No hay registros para mostrar.', claseFila }: Props<T>) {
     return (
-        <div className="overflow-x-auto rounded-tema border border-borde">
-            <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-superficie-2 text-texto-suave">
-                    <tr>
-                        {columnas.map((columna) => (
-                            <th key={columna.titulo} scope="col" className={`px-4 py-3 font-semibold ${columna.className ?? ''}`}>
-                                {columna.titulo}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-borde bg-superficie">
-                    {filas.length === 0 && (
+        <div className="card">
+            <div className="table-responsive">
+                <table className="table table-hover align-middle mb-0">
+                    <thead className="table-light">
                         <tr>
-                            <td colSpan={columnas.length} className="px-4 py-8 text-center text-texto-suave">
-                                {vacio}
-                            </td>
-                        </tr>
-                    )}
-                    {filas.map((fila) => (
-                        <tr key={clave(fila)} className="hover:bg-superficie-2/60">
                             {columnas.map((columna) => (
-                                <td key={columna.titulo} className={`px-4 py-3 ${columna.className ?? ''}`}>
-                                    {columna.celda(fila)}
-                                </td>
+                                <th key={columna.titulo} scope="col" className={columna.className}>
+                                    {columna.titulo}
+                                </th>
                             ))}
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {filas.length === 0 && (
+                            <tr>
+                                <td colSpan={columnas.length} className="text-center text-secondary py-4">
+                                    {vacio}
+                                </td>
+                            </tr>
+                        )}
+                        {filas.map((fila) => (
+                            <tr key={clave(fila)} className={claseFila?.(fila)}>
+                                {columnas.map((columna) => (
+                                    <td key={columna.titulo} className={columna.className}>
+                                        {columna.celda(fila)}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }

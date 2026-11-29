@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { borrar, CLAVES, leer } from '@/lib/almacenamiento';
+import { borrarToken, leerToken } from '@/lib/almacenamiento';
 import { config } from '@/lib/config';
 
 /**
@@ -18,7 +18,7 @@ export const api = axios.create({
 export const EVENTO_SESION_EXPIRADA = 'unexo:sesion-expirada';
 
 api.interceptors.request.use((peticion) => {
-    const token = leer<string | null>(CLAVES.token, null);
+    const token = leerToken();
 
     if (token) {
         peticion.headers.Authorization = `Bearer ${token}`;
@@ -31,7 +31,7 @@ api.interceptors.response.use(
     (respuesta) => respuesta,
     (error) => {
         if (axios.isAxiosError(error) && error.response?.status === 401) {
-            borrar(CLAVES.token);
+            borrarToken();
             window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
         }
 

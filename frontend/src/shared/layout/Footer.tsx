@@ -1,20 +1,19 @@
-import { config } from '@/lib/config';
 import { useVisitasPagina } from '@/shared/hooks/useVisitasPagina';
 
-/** Pie de pagina de TODAS las vistas, con el contador de visitas de la pagina actual. */
+/** Pie de TODAS las vistas (igual al original) con el contador de visitas de la pagina. */
 export function Footer() {
     const visitas = useVisitasPagina();
 
     return (
-        <footer className="mt-auto border-t border-borde bg-superficie px-4 py-4 text-sm text-texto-suave">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                    © {new Date().getFullYear()} {config.nombreApp} · INF513 Tecnología Web
-                </span>
-                <span aria-live="polite">
-                    👁️ Visitas a esta página: <strong className="text-texto">{visitas === null ? '—' : visitas.toLocaleString('es-BO')}</strong>
-                </span>
-            </div>
+        <footer className="pie">
+            <span>
+                <strong>UNEXO</strong> &middot; Unidad de Emprendimiento y Tecnología Avanzada
+            </span>
+            <span className="visitas" aria-live="polite">
+                <i className="bi bi-eye me-1" aria-hidden />
+                Visitas a esta página: <strong>{visitas === null ? '—' : visitas.toLocaleString('es-BO')}</strong>
+            </span>
+            <span>Formación continua &middot; {new Date().getFullYear()}</span>
         </footer>
     );
 }

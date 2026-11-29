@@ -1,10 +1,7 @@
 export function Cargando({ texto = 'Cargando…', pantallaCompleta = false }: { texto?: string; pantallaCompleta?: boolean }) {
     return (
-        <div
-            role="status"
-            className={`flex items-center justify-center gap-3 text-texto-suave ${pantallaCompleta ? 'min-h-screen' : 'py-10'}`}
-        >
-            <span className="size-6 animate-spin rounded-full border-4 border-primario border-t-transparent" aria-hidden />
+        <div role="status" className={`d-flex align-items-center justify-content-center gap-2 text-secondary ${pantallaCompleta ? 'min-vh-100' : 'py-5'}`}>
+            <span className="spinner-border spinner-border-sm text-primary" aria-hidden />
             <span>{texto}</span>
         </div>
     );

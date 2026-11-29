@@ -7,33 +7,54 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /**
- * Campo de formulario accesible: etiqueta asociada, error anunciado
- * por lectores de pantalla (aria-invalid + aria-describedby).
+ * Campo de formulario como en las vistas Blade: form-label, form-control,
+ * is-invalid e invalid-feedback. Accesible (aria-invalid + aria-describedby).
  */
-export function Campo({ etiqueta, error, ayuda, id, className = '', ...resto }: Props) {
+export function Campo({ etiqueta, error, ayuda, id, className = 'mb-3', ...resto }: Props) {
     const generado = useId();
     const idCampo = id ?? generado;
     const idMensaje = `${idCampo}-mensaje`;
+    const esCasilla = resto.type === 'checkbox';
+
+    if (esCasilla) {
+        return (
+            <div className={`form-check ${className}`}>
+                <input {...resto} id={idCampo} className={`form-check-input ${error ? 'is-invalid' : ''}`} aria-invalid={Boolean(error)} aria-describedby={error ? idMensaje : undefined} />
+                <label htmlFor={idCampo} className="form-check-label">
+                    {etiqueta}
+                </label>
+                {error && (
+                    <div id={idMensaje} className="invalid-feedback">
+                        {error}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
-        <div className={`flex flex-col gap-1 ${className}`}>
-            <label htmlFor={idCampo} className="text-sm font-semibold text-texto">
+        <div className={className}>
+            <label htmlFor={idCampo} className="form-label">
                 {etiqueta}
-                {resto.required && <span className="text-peligro"> *</span>}
+                {resto.required && <span className="text-danger"> *</span>}
             </label>
             <input
                 {...resto}
                 id={idCampo}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error || ayuda ? idMensaje : undefined}
-                className={`rounded-tema border bg-superficie px-3 py-2 text-texto placeholder:text-texto-suave ${
-                    error ? 'border-peligro' : 'border-borde'
-                }`}
+                className={`form-control ${error ? 'is-invalid' : ''}`}
             />
-            {(error || ayuda) && (
-                <p id={idMensaje} role={error ? 'alert' : undefined} className={`text-sm ${error ? 'text-peligro' : 'text-texto-suave'}`}>
-                    {error ?? ayuda}
-                </p>
+            {error ? (
+                <div id={idMensaje} className="invalid-feedback">
+                    {error}
+                </div>
+            ) : (
+                ayuda && (
+                    <div id={idMensaje} className="form-text">
+                        {ayuda}
+                    </div>
+                )
             )}
         </div>
     );

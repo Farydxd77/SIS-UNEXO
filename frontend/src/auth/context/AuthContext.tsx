@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 import { authApi, type Credenciales } from '@/api/auth';
 import { api, EVENTO_SESION_EXPIRADA } from '@/api/cliente';
 import type { ItemMenu, NombreRol, Usuario } from '@/api/tipos';
-import { borrar, CLAVES, guardar, leer } from '@/lib/almacenamiento';
+import { borrarToken, guardarToken, leerToken } from '@/lib/almacenamiento';
 
 export type EstadoSesion = 'verificando' | 'autenticado' | 'invitado';
 
@@ -30,11 +30,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [usuario, setUsuario] = useState<Usuario | null>(null);
     const [menu, setMenu] = useState<ItemMenu[]>([]);
     const [estado, setEstado] = useState<EstadoSesion>(() =>
-        leer<string | null>(CLAVES.token, null) ? 'verificando' : 'invitado',
+        leerToken() ? 'verificando' : 'invitado',
     );
 
     const limpiar = useCallback(() => {
-        borrar(CLAVES.token);
+        borrarToken();
         setUsuario(null);
         setMenu([]);
         setEstado('invitado');
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const iniciarSesion = useCallback(
         async (credenciales: Credenciales) => {
             const { token, usuario: datos } = await authApi.login(credenciales);
-            guardar(CLAVES.token, token);
+            guardarToken(token, credenciales.recordarme ?? false);
             setUsuario(datos);
             setMenu(await cargarMenu().catch(() => []));
             setEstado('autenticado');

@@ -7,7 +7,7 @@ import { rutas as rutasBitacora } from '@/bitacora/rutas';
 import { rutas as rutasCatalogo } from '@/catalogo/rutas';
 import { rutas as rutasCohortes } from '@/cohortes/rutas';
 import { rutas as rutasCuenta, rutasPublicas as rutasPublicasCuenta } from '@/cuenta/rutas';
-import { rutas as rutasInicio } from '@/inicio/rutas';
+import { rutas as rutasInicio, rutasPublicas as rutasPublicasInicio } from '@/inicio/rutas';
 import { config } from '@/lib/config';
 import { rutas as rutasMatriculas } from '@/matriculas/rutas';
 import { rutas as rutasMisCursos } from '@/mis-cursos/rutas';
@@ -15,6 +15,7 @@ import { rutas as rutasOferta } from '@/oferta/rutas';
 import { rutas as rutasPagos } from '@/pagos/rutas';
 import { PaginaNoEncontrada } from '@/shared/components/PaginaNoEncontrada';
 import { AppLayout } from '@/shared/layout/AppLayout';
+import { LayoutPublico } from '@/shared/layout/LayoutPublico';
 import { rutas as rutasUsuarios } from '@/usuarios/rutas';
 
 /**
@@ -46,8 +47,15 @@ const rutasPrivadas: RouteObject[] = proteger([
 const enrutador = createBrowserRouter(
     [
         {
-            element: <SoloInvitados />,
-            children: [{ path: '/login', element: <LoginPage /> }, ...rutasPublicasCuenta],
+            // Visitantes: mismo layout publico que el diseno original.
+            element: <LayoutPublico />,
+            children: [
+                ...rutasPublicasInicio,
+                {
+                    element: <SoloInvitados />,
+                    children: [{ path: '/login', element: <LoginPage /> }, ...rutasPublicasCuenta],
+                },
+            ],
         },
         {
             element: <RutaProtegida />,

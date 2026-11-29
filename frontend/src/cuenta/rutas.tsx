@@ -6,8 +6,8 @@ import { RestablecerPasswordPage } from './pages/RestablecerPasswordPage';
 
 /** Rutas de la feature "cuenta" (relativas al layout privado). */
 export const rutas: RouteObject[] = [
-    { path: 'cuenta', element: <CuentaPage />, handle: { permisos: ['cuenta.gestionar'] } },
-    { path: 'cuenta/password', element: <CambiarPasswordPage /> },
+    { path: 'perfil', element: <CuentaPage />, handle: { permisos: ['cuenta.gestionar'] } },
+    { path: 'password/cambio', element: <CambiarPasswordPage /> },
 ];
 
 /**

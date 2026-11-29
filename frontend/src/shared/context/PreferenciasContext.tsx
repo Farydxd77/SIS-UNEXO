@@ -56,6 +56,7 @@ export function PreferenciasProvider({ children }: { children: ReactNode }) {
         const raiz = document.documentElement;
         raiz.dataset.tema = preferencias.tema;
         raiz.dataset.modo = modoEfectivo;
+        raiz.dataset.bsTheme = modoEfectivo === 'oscuro' ? 'dark' : 'light';
         raiz.dataset.contraste = preferencias.altoContraste ? 'alto' : 'normal';
         raiz.style.fontSize = `${preferencias.escalaFuente}%`;
         guardar(CLAVES.preferencias, preferencias);

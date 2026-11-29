@@ -10,5 +10,5 @@ export function SoloInvitados() {
         return <Cargando texto="Verificando sesión…" pantallaCompleta />;
     }
 
-    return estado === 'autenticado' ? <Navigate to="/" replace /> : <Outlet />;
+    return estado === 'autenticado' ? <Navigate to="/area-personal" replace /> : <Outlet />;
 }

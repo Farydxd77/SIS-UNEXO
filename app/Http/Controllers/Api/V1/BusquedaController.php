@@ -96,7 +96,7 @@ class BusquedaController extends Controller
                 'programa',
                 $programa->nombre,
                 $programa->codigo.' · '.$programa->estado_comercial->etiqueta(),
-                $gestionaCatalogo ? "/catalogo/programas/{$programa->id}" : '/oferta',
+                $gestionaCatalogo ? "/programas/{$programa->id}" : '/oferta',
             ))
             ->all();
     }
@@ -116,7 +116,7 @@ class BusquedaController extends Controller
                 'modulo',
                 $modulo->nombre,
                 $modulo->codigo.' · '.$modulo->horas.' h',
-                $gestionaCatalogo ? "/catalogo/modulos/{$modulo->id}" : '/oferta',
+                $gestionaCatalogo ? "/modulos/{$modulo->id}" : '/oferta',
             ))
             ->all();
     }

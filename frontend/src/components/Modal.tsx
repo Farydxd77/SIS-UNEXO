@@ -9,9 +9,9 @@ interface Props {
     ancho?: 'md' | 'lg' | 'xl';
 }
 
-const anchos = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
+const anchos = { md: '', lg: 'modal-lg', xl: 'modal-xl' };
 
-/** Dialogo modal accesible (Escape cierra, aria-modal, titulo asociado). */
+/** Modal de Bootstrap controlado por React (Escape cierra, aria-modal). */
 export function Modal({ abierto, titulo, alCerrar, children, pie, ancho = 'md' }: Props) {
     const idTitulo = useId();
 
@@ -21,7 +21,12 @@ export function Modal({ abierto, titulo, alCerrar, children, pie, ancho = 'md' }
         }
         const alPresionar = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar();
         document.addEventListener('keydown', alPresionar);
-        return () => document.removeEventListener('keydown', alPresionar);
+        document.body.classList.add('modal-open');
+
+        return () => {
+            document.removeEventListener('keydown', alPresionar);
+            document.body.classList.remove('modal-open');
+        };
     }, [abierto, alCerrar]);
 
     if (!abierto) {
@@ -29,25 +34,22 @@ export function Modal({ abierto, titulo, alCerrar, children, pie, ancho = 'md' }
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center" onMouseDown={alCerrar}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={idTitulo}
-                onMouseDown={(e) => e.stopPropagation()}
-                className={`w-full ${anchos[ancho]} rounded-tema border border-borde bg-superficie shadow-2xl`}
-            >
-                <header className="flex items-center justify-between border-b border-borde px-5 py-3">
-                    <h2 id={idTitulo} className="text-lg font-bold">
-                        {titulo}
-                    </h2>
-                    <button type="button" onClick={alCerrar} aria-label="Cerrar" className="rounded-tema px-2 py-1 text-xl text-texto-suave hover:bg-superficie-2">
-                        ×
-                    </button>
-                </header>
-                <div className="px-5 py-4">{children}</div>
-                {pie && <footer className="flex justify-end gap-2 border-t border-borde px-5 py-3">{pie}</footer>}
+        <>
+            <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={idTitulo} onMouseDown={alCerrar}>
+                <div className={`modal-dialog modal-dialog-centered modal-dialog-scrollable ${anchos[ancho]}`} onMouseDown={(e) => e.stopPropagation()}>
+                    <div className="modal-content">
+                        <div className="modal-header">
+                            <h5 id={idTitulo} className="modal-title">
+                                {titulo}
+                            </h5>
+                            <button type="button" className="btn-close" aria-label="Cerrar" onClick={alCerrar} />
+                        </div>
+                        <div className="modal-body">{children}</div>
+                        {pie && <div className="modal-footer">{pie}</div>}
+                    </div>
+                </div>
             </div>
-        </div>
+            <div className="modal-backdrop show" />
+        </>
     );
 }

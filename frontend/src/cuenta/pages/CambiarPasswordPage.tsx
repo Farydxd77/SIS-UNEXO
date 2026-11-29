@@ -41,7 +41,7 @@ export function CambiarPasswordPage() {
         try {
             await cuentaApi.cambiarPassword(datos);
             await refrescar();
-            navegar('/', { replace: true });
+            navegar('/area-personal', { replace: true });
         } catch (e) {
             const delServidor = erroresDeCampo(e);
             setErrores(delServidor);

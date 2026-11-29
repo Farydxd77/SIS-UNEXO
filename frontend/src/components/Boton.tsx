@@ -1,29 +1,39 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-type Variante = 'primario' | 'secundario' | 'peligro' | 'fantasma';
+type Variante = 'primario' | 'secundario' | 'peligro' | 'fantasma' | 'exito' | 'contorno' | 'contorno-peligro';
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
     variante?: Variante;
     cargando?: boolean;
+    /** Clase de Bootstrap Icons, p. ej. "bi-plus-lg". */
+    icono?: string;
+    tamano?: 'sm' | 'lg';
 }
 
-const estilos: Record<Variante, string> = {
-    primario: 'bg-primario text-primario-texto hover:opacity-90',
-    secundario: 'bg-superficie-2 text-texto border border-borde hover:bg-borde/60',
-    peligro: 'bg-peligro text-white hover:opacity-90',
-    fantasma: 'bg-transparent text-texto hover:bg-superficie-2',
+const clases: Record<Variante, string> = {
+    primario: 'btn-primary',
+    secundario: 'btn-secondary',
+    peligro: 'btn-danger',
+    fantasma: 'btn-link',
+    exito: 'btn-success',
+    contorno: 'btn-outline-secondary',
+    'contorno-peligro': 'btn-outline-danger',
 };
 
-export function Boton({ variante = 'primario', cargando = false, disabled, className = '', children, ...resto }: Props) {
+/** Boton de Bootstrap con el estilo de UNEXO. */
+export function Boton({ variante = 'primario', cargando = false, icono, tamano, disabled, className = '', children, type = 'button', ...resto }: Props) {
     return (
         <button
             {...resto}
+            type={type}
             disabled={disabled || cargando}
             aria-busy={cargando}
-            className={`inline-flex items-center justify-center gap-2 rounded-tema px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${estilos[variante]} ${className}`}
+            className={`btn ${clases[variante]} ${tamano ? `btn-${tamano}` : ''} ${className}`}
         >
-            {cargando && (
-                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+            {cargando ? (
+                <span className="spinner-border spinner-border-sm me-1" aria-hidden />
+            ) : (
+                icono && <i className={`bi ${icono} me-1`} aria-hidden />
             )}
             {children}
         </button>

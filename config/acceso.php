@@ -43,21 +43,41 @@ return [
     ],
 
     /*
-    | Menu: cada opcion se muestra solo si el rol tiene su permiso.
+    | Menu lateral (mismo orden y areas que el diseno original).
+    | Cada opcion se muestra solo si el rol tiene su permiso. Las areas de
+    | administracion tienen subpaginas (se ven como pestanas en la pagina).
     */
     'menu' => [
-        ['texto' => 'Inicio', 'ruta' => '/', 'icono' => '🏠', 'seccion' => 'principal', 'permiso' => 'cuenta.gestionar'],
-        ['texto' => 'Mis cursos', 'ruta' => '/mis-cursos', 'icono' => '📚', 'seccion' => 'principal', 'permiso' => 'cursos.ver'],
-        ['texto' => 'Oferta académica', 'ruta' => '/oferta', 'icono' => '🎓', 'seccion' => 'principal', 'permiso' => 'oferta.ver'],
-        ['texto' => 'Mis pagos', 'ruta' => '/pagos', 'icono' => '💳', 'seccion' => 'principal', 'permiso' => 'pagos.propios'],
-        ['texto' => 'Mi cuenta', 'ruta' => '/cuenta', 'icono' => '👤', 'seccion' => 'principal', 'permiso' => 'cuenta.gestionar'],
-        ['texto' => 'Estadísticas', 'ruta' => '/analitica', 'icono' => '📊', 'seccion' => 'administracion', 'permiso' => 'analitica.ver'],
-        ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'icono' => '🧑‍💼', 'seccion' => 'administracion', 'permiso' => 'usuarios.gestionar'],
-        ['texto' => 'Roles', 'ruta' => '/roles', 'icono' => '🛡️', 'seccion' => 'administracion', 'permiso' => 'roles.gestionar'],
-        ['texto' => 'Catálogo', 'ruta' => '/catalogo', 'icono' => '🗂️', 'seccion' => 'administracion', 'permiso' => 'catalogo.gestionar'],
-        ['texto' => 'Cohortes y grupos', 'ruta' => '/cohortes', 'icono' => '🗓️', 'seccion' => 'administracion', 'permiso' => 'cohortes.gestionar'],
-        ['texto' => 'Matrículas', 'ruta' => '/matriculas', 'icono' => '📝', 'seccion' => 'administracion', 'permiso' => 'matriculas.gestionar'],
-        ['texto' => 'Pagos', 'ruta' => '/pagos/administrar', 'icono' => '💰', 'seccion' => 'administracion', 'permiso' => 'pagos.gestionar'],
-        ['texto' => 'Bitácora', 'ruta' => '/bitacora', 'icono' => '🔎', 'seccion' => 'administracion', 'permiso' => 'bitacora.ver'],
+        // Mi espacio
+        ['texto' => 'Área personal', 'ruta' => '/area-personal', 'icono' => 'bi-person-workspace', 'seccion' => 'principal', 'permiso' => 'cuenta.gestionar'],
+        ['texto' => 'Mis cursos', 'ruta' => '/mis-cursos', 'icono' => 'bi-journal-text', 'seccion' => 'principal', 'permiso' => 'cursos.ver'],
+        ['texto' => 'Oferta académica', 'ruta' => '/oferta', 'icono' => 'bi-mortarboard', 'seccion' => 'principal', 'permiso' => 'oferta.ver'],
+        ['texto' => 'Mis pagos', 'ruta' => '/pagos', 'icono' => 'bi-credit-card', 'seccion' => 'principal', 'permiso' => 'pagos.propios'],
+        ['texto' => 'Página principal', 'ruta' => '/', 'icono' => 'bi-house', 'seccion' => 'principal', 'permiso' => 'cuenta.gestionar'],
+
+        // Administracion
+        ['texto' => 'Panel general', 'ruta' => '/dashboard', 'icono' => 'bi-speedometer2', 'seccion' => 'administracion', 'permiso' => 'analitica.ver', 'hijos' => [
+            ['texto' => 'Panel general', 'ruta' => '/dashboard'],
+            ['texto' => 'Estadísticas', 'ruta' => '/analitica'],
+        ]],
+        ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'icono' => 'bi-people', 'seccion' => 'administracion', 'permiso' => 'usuarios.gestionar', 'hijos' => [
+            ['texto' => 'Usuarios', 'ruta' => '/usuarios'],
+            ['texto' => 'Roles', 'ruta' => '/roles', 'permiso' => 'roles.gestionar'],
+        ]],
+        ['texto' => 'Catálogo', 'ruta' => '/programas', 'icono' => 'bi-journal-bookmark', 'seccion' => 'administracion', 'permiso' => 'catalogo.gestionar', 'hijos' => [
+            ['texto' => 'Programas', 'ruta' => '/programas'],
+            ['texto' => 'Módulos', 'ruta' => '/modulos'],
+        ]],
+        ['texto' => 'Planificación', 'ruta' => '/cohortes', 'icono' => 'bi-calendar3', 'seccion' => 'administracion', 'permiso' => 'cohortes.gestionar', 'hijos' => [
+            ['texto' => 'Cohortes', 'ruta' => '/cohortes'],
+            ['texto' => 'Historial de cohortes', 'ruta' => '/cohortes?vista=historial'],
+            ['texto' => 'Grupos', 'ruta' => '/grupos'],
+        ]],
+        ['texto' => 'Matrículas', 'ruta' => '/matriculas', 'icono' => 'bi-person-check', 'seccion' => 'administracion', 'permiso' => 'matriculas.gestionar', 'hijos' => [
+            ['texto' => 'Matrículas', 'ruta' => '/matriculas'],
+            ['texto' => 'Inscribir alumno', 'ruta' => '/matriculas/nueva'],
+        ]],
+        ['texto' => 'Pagos', 'ruta' => '/pagos/administrar', 'icono' => 'bi-cash-coin', 'seccion' => 'administracion', 'permiso' => 'pagos.gestionar'],
+        ['texto' => 'Bitácora', 'ruta' => '/bitacora', 'icono' => 'bi-shield-check', 'seccion' => 'administracion', 'permiso' => 'bitacora.ver'],
     ],
 ];

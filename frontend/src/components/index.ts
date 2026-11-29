@@ -3,6 +3,7 @@ export { Boton } from './Boton';
 export { Campo } from './Campo';
 export { Cargando } from './Cargando';
 export { Insignia } from './Insignia';
+export { Logo } from './Logo';
 export { Modal } from './Modal';
 export { Paginacion } from './Paginacion';
 export { Selector } from './Selector';

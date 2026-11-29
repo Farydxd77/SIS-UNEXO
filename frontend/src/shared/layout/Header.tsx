@@ -1,40 +1,61 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/hooks/useAuth';
-import { config } from '@/lib/config';
 import { BuscadorGlobal } from '@/shared/components/BuscadorGlobal';
 import { PanelPreferencias } from '@/shared/components/PanelPreferencias';
+import { useNavegacion } from '@/shared/hooks/useNavegacion';
 
+function iniciales(nombre: string, apellidos: string | null): string {
+    return `${nombre.charAt(0)}${(apellidos ?? '').charAt(0)}`.toUpperCase();
+}
+
+/** Barra superior del layout original: migas, usuario y "Salir"; mas buscador y apariencia. */
 export function Header({ alAbrirMenu }: { alAbrirMenu: () => void }) {
     const { usuario, cerrarSesion } = useAuth();
+    const { migas, inicio } = useNavegacion();
 
     return (
-        <header className="sticky top-0 z-20 border-b border-borde bg-superficie/95 backdrop-blur">
-            <div className="flex items-center gap-3 px-4 py-3">
-                <button type="button" onClick={alAbrirMenu} aria-label="Abrir menú" className="rounded-tema p-2 text-texto hover:bg-superficie-2 lg:hidden">
-                    ☰
+        <header className="superior">
+            <div className="d-flex align-items-center gap-3 min-w-0">
+                <button className="btn-menu d-lg-none" type="button" onClick={alAbrirMenu} aria-label="Abrir menú">
+                    <i className="bi bi-list" />
                 </button>
+                <nav className="migas" aria-label="Ruta">
+                    {inicio.ruta ? <Link to={inicio.ruta}>{inicio.texto}</Link> : <span>{inicio.texto}</span>}
+                    {migas.map((miga, indice) => (
+                        <Fragment key={`${miga.texto}-${indice}`}>
+                            <span className="sep">/</span>
+                            {miga.ruta && indice < migas.length - 1 ? (
+                                <Link to={miga.ruta}>{miga.texto}</Link>
+                            ) : (
+                                <span className={indice === migas.length - 1 ? 'actual' : undefined}>{miga.texto}</span>
+                            )}
+                        </Fragment>
+                    ))}
+                </nav>
+            </div>
 
-                <Link to="/" className="shrink-0 text-xl font-extrabold tracking-tight text-primario">
-                    {config.nombreApp}
-                </Link>
+            <div className="flex-grow-1 d-none d-md-flex justify-content-center px-3">
+                <BuscadorGlobal />
+            </div>
 
-                <div className="flex flex-1 justify-center">
-                    <BuscadorGlobal />
-                </div>
-
+            <div className="usuario">
                 <PanelPreferencias />
 
                 {usuario && (
-                    <div className="flex items-center gap-2">
-                        <Link to="/cuenta" className="hidden text-right text-sm leading-tight md:block" title="Mi cuenta">
-                            <span className="block font-semibold text-texto">{usuario.nombre_completo}</span>
-                            <span className="block text-texto-suave capitalize">{usuario.rol ?? 'Sin rol'}</span>
-                        </Link>
-                        <button type="button" onClick={() => void cerrarSesion()} className="rounded-tema px-3 py-2 text-sm font-semibold text-peligro hover:bg-superficie-2">
-                            Salir
-                        </button>
-                    </div>
+                    <Link to="/perfil" className="d-flex align-items-center gap-2 text-reset text-decoration-none" title="Mi perfil">
+                        <span className="iniciales">{iniciales(usuario.nombre, usuario.apellidos)}</span>
+                        <span className="nombre d-none d-md-block">
+                            {usuario.nombre_completo}
+                            <small>{usuario.rol ? usuario.rol.charAt(0).toUpperCase() + usuario.rol.slice(1) : 'sin rol'}</small>
+                        </span>
+                    </Link>
                 )}
+
+                <button type="button" className="btn btn-salir" onClick={() => void cerrarSesion()}>
+                    <i className="bi bi-box-arrow-right me-1" />
+                    Salir
+                </button>
             </div>
         </header>
     );

@@ -28,12 +28,12 @@ interface Seccion {
 }
 
 const ICONOS: Record<string, string> = {
-    programa: '🎓',
-    modulo: '📘',
-    usuario: '👤',
-    cohorte: '🗓️',
-    grupo: '👥',
-    matricula: '📝',
+    programa: 'bi-mortarboard',
+    modulo: 'bi-journal-bookmark',
+    usuario: 'bi-person',
+    cohorte: 'bi-calendar3',
+    grupo: 'bi-people',
+    matricula: 'bi-person-check',
 };
 
 const ESPERA_MS = 300;
@@ -102,13 +102,13 @@ export function BuscadorGlobal() {
         const delMenu: Opcion[] = menu
             .filter((item) => normalizar(item.texto).includes(buscado))
             .slice(0, 5)
-            .map((item) => ({ tipo: 'seccion', titulo: item.texto, subtitulo: 'Ir a la sección', ruta: item.ruta, icono: item.icono ?? '📄' }));
+            .map((item) => ({ tipo: 'seccion', titulo: item.texto, subtitulo: 'Ir a la sección', ruta: item.ruta, icono: item.icono ?? 'bi-signpost' }));
 
         return [
             ...(delMenu.length ? [{ etiqueta: 'Secciones', opciones: delMenu }] : []),
             ...grupos.map((grupo) => ({
                 etiqueta: grupo.etiqueta,
-                opciones: grupo.resultados.map((r) => ({ ...r, icono: ICONOS[r.tipo] ?? '🔎' })),
+                opciones: grupo.resultados.map((r) => ({ ...r, icono: ICONOS[r.tipo] ?? 'bi-search' })),
             })),
         ];
     }, [menu, consulta, suficiente, grupos]);
@@ -130,8 +130,9 @@ export function BuscadorGlobal() {
     let indiceGlobal = -1;
 
     return (
-        <div className="relative w-full max-w-md">
-            <label htmlFor={`${idBase}-campo`} className="sr-only">
+        <div className="buscador">
+            <i className="bi bi-search" aria-hidden />
+            <label htmlFor={`${idBase}-campo`} className="visually-hidden">
                 Buscar en el sistema
             </label>
             <input
@@ -143,7 +144,7 @@ export function BuscadorGlobal() {
                 aria-autocomplete="list"
                 aria-activedescendant={mostrarPanel && opciones[resaltado] ? idOpcion(resaltado) : undefined}
                 autoComplete="off"
-                placeholder="🔍 Buscar programas, módulos, secciones…"
+                placeholder="Buscar programas, módulos, secciones…"
                 value={texto}
                 maxLength={100}
                 onFocus={() => setAbierto(true)}
@@ -171,26 +172,26 @@ export function BuscadorGlobal() {
                         setAbierto(false);
                     }
                 }}
-                className="w-full rounded-tema border border-borde bg-superficie-2 px-4 py-2 text-texto placeholder:text-texto-suave"
+                className="form-control"
             />
 
-            <p className="sr-only" role="status" aria-live="polite">
+            <p className="visually-hidden" role="status" aria-live="polite">
                 {mostrarPanel ? (buscando && opciones.length === 0 ? 'Buscando…' : error ?? (opciones.length ? `${opciones.length} resultados.` : buscando ? '' : 'Sin resultados.')) : ''}
             </p>
 
             {mostrarPanel && (
                 <div
-                    className="absolute z-30 mt-1 max-h-[70vh] w-full min-w-72 overflow-y-auto rounded-tema border border-borde bg-superficie shadow-xl"
+                    className="buscador-resultados"
                     // Evita que el clic quite el foco del campo antes de navegar.
                     onMouseDown={(e) => e.preventDefault()}
                 >
-                    <ul id={idLista} role="listbox" aria-label="Resultados de búsqueda">
+                    <ul id={idLista} role="listbox" aria-label="Resultados de búsqueda" className="list-unstyled mb-0">
                         {secciones.map((seccion) => (
                             <li key={seccion.etiqueta} role="presentation">
-                                <p id={`${idBase}-${seccion.etiqueta}`} className="bg-superficie-2 px-4 py-1.5 text-xs font-bold tracking-wide text-texto-suave uppercase">
+                                <p id={`${idBase}-${seccion.etiqueta}`} className="grupo-titulo mb-0">
                                     {seccion.etiqueta}
                                 </p>
-                                <ul role="group" aria-labelledby={`${idBase}-${seccion.etiqueta}`}>
+                                <ul role="group" aria-labelledby={`${idBase}-${seccion.etiqueta}`} className="list-unstyled mb-0">
                                     {seccion.opciones.map((opcion) => {
                                         indiceGlobal += 1;
                                         const indice = indiceGlobal;
@@ -204,15 +205,13 @@ export function BuscadorGlobal() {
                                                 aria-selected={activo}
                                                 onClick={() => ir(opcion.ruta)}
                                                 onMouseEnter={() => setResaltado(indice)}
-                                                className={`flex cursor-pointer items-start gap-3 px-4 py-2 ${activo ? 'bg-primario text-primario-texto' : 'text-texto'}`}
+                                                className={`opcion d-flex align-items-start gap-2 ${activo ? 'activa' : ''}`}
                                             >
-                                                <span aria-hidden className="mt-0.5">
-                                                    {opcion.icono}
-                                                </span>
-                                                <span className="min-w-0">
-                                                    <span className="block truncate font-medium">{opcion.titulo}</span>
+                                                <i className={`bi ${opcion.icono} mt-1`} aria-hidden />
+                                                <span className="min-w-0 text-truncate">
+                                                    <span className="d-block text-truncate fw-medium">{opcion.titulo}</span>
                                                     {opcion.subtitulo && (
-                                                        <span className={`block truncate text-xs ${activo ? 'opacity-90' : 'text-texto-suave'}`}>{opcion.subtitulo}</span>
+                                                        <small className="text-truncate">{opcion.subtitulo}</small>
                                                     )}
                                                 </span>
                                             </li>
@@ -224,18 +223,18 @@ export function BuscadorGlobal() {
                     </ul>
 
                     {buscando && (
-                        <p className="flex items-center gap-2 px-4 py-3 text-sm text-texto-suave" aria-hidden>
-                            <span className="size-4 animate-spin rounded-full border-2 border-primario border-t-transparent" />
+                        <p className="d-flex align-items-center gap-2 px-3 py-2 mb-0 small text-secondary" aria-hidden>
+                            <span className="spinner-border spinner-border-sm text-primary" />
                             Buscando…
                         </p>
                     )}
                     {!buscando && error && (
-                        <p className="px-4 py-3 text-sm text-peligro" aria-hidden>
+                        <p className="px-3 py-2 mb-0 small text-danger" aria-hidden>
                             {error}
                         </p>
                     )}
                     {!buscando && !error && opciones.length === 0 && (
-                        <p className="px-4 py-3 text-sm text-texto-suave" aria-hidden>
+                        <p className="px-3 py-2 mb-0 small text-secondary" aria-hidden>
                             Sin resultados para «{consulta}».
                         </p>
                     )}

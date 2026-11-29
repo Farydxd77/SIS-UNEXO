@@ -17,11 +17,19 @@ export interface Usuario {
     permisos: string[];
 }
 
+export interface SubpaginaMenu {
+    texto: string;
+    ruta: string;
+}
+
 export interface ItemMenu {
     texto: string;
     ruta: string;
+    /** Clase de Bootstrap Icons, p. ej. "bi-people". */
     icono: string | null;
     seccion: 'principal' | 'administracion' | string;
+    /** Subpaginas del area (se muestran como pestanas). */
+    hijos: SubpaginaMenu[];
 }
 
 /** Respuesta paginada estandar de Laravel (Resource::collection($paginator)). */

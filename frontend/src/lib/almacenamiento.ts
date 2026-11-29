@@ -27,6 +27,36 @@ export function borrar(clave: string): void {
     }
 }
 
+/**
+ * Token de sesion: con "Recordarme" queda en localStorage (sobrevive al
+ * cerrar el navegador); sin el, en sessionStorage (se borra al cerrarlo).
+ */
+export function leerToken(): string | null {
+    try {
+        return sessionStorage.getItem(CLAVES.token) ?? localStorage.getItem(CLAVES.token);
+    } catch {
+        return null;
+    }
+}
+
+export function guardarToken(token: string, recordar: boolean): void {
+    try {
+        borrarToken();
+        (recordar ? localStorage : sessionStorage).setItem(CLAVES.token, token);
+    } catch {
+        /* sin almacenamiento disponible */
+    }
+}
+
+export function borrarToken(): void {
+    try {
+        sessionStorage.removeItem(CLAVES.token);
+        localStorage.removeItem(CLAVES.token);
+    } catch {
+        /* sin almacenamiento disponible */
+    }
+}
+
 export const CLAVES = {
     token: 'unexo.token',
     preferencias: 'unexo.preferencias',

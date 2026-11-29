@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react';
 
-export function EncabezadoPagina({ titulo, descripcion, acciones }: { titulo: string; descripcion?: string; acciones?: ReactNode }) {
+/**
+ * Titulo de pagina como en las vistas Blade:
+ * <div class="d-flex justify-content-between align-items-center mb-3">
+ *   <div><h2 class="mb-0">…</h2><small class="text-secondary">…</small></div> [acciones]
+ * </div>
+ */
+export function EncabezadoPagina({ titulo, descripcion, acciones }: { titulo: string; descripcion?: ReactNode; acciones?: ReactNode }) {
     return (
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
-                <h1 className="text-2xl font-bold text-texto sm:text-3xl">{titulo}</h1>
-                {descripcion && <p className="mt-1 text-texto-suave">{descripcion}</p>}
+                <h2 className="mb-0">{titulo}</h2>
+                {descripcion && <small className="text-secondary">{descripcion}</small>}
             </div>
-            {acciones}
+            {acciones && <div className="d-flex flex-wrap gap-2">{acciones}</div>}
         </div>
     );
 }
