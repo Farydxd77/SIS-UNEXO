@@ -65,6 +65,33 @@ class InscribirEstudiante
     }
 
     /**
+     * Revisa SIN guardar nada si la persona puede inscribirse en esos grupos
+     * (las mismas reglas que ejecutar). Se usa antes de cobrar en linea, para
+     * no cobrar una inscripcion que despues seria rechazada.
+     *
+     * @param  Collection<int, Grupo>  $grupos
+     * @return string|null Motivo del rechazo, o null si se puede inscribir.
+     */
+    public function verificar(User $usuario, Collection $grupos): ?string
+    {
+        if ($grupos->isEmpty()) {
+            return 'No hay grupos en los que inscribir.';
+        }
+
+        $rolActual = $usuario->rol?->nombre;
+        if ($rolActual !== null && $rolActual !== User::ROL_ESTUDIANTE) {
+            return "Tu cuenta tiene el rol {$rolActual}: solo un estudiante puede inscribirse.";
+        }
+
+        $problemas = $grupos
+            ->map(fn (Grupo $grupo) => $this->motivoRechazo($usuario, Grupo::with('modulo')->findOrFail($grupo->id), $grupos->pluck('id')->all()))
+            ->filter()
+            ->all();
+
+        return $problemas === [] ? null : 'No se puede realizar la inscripción. '.implode(' ', $problemas);
+    }
+
+    /**
      * @param  Collection<int, Grupo>  $grupos
      * @return array{usuario: User, matriculas: Collection, password_temporal: ?string}
      */

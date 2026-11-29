@@ -47,6 +47,12 @@ class OfertaController extends Controller
                     'horas' => $modulo->horas,
                 ])->values(),
                 'proxima_cohorte' => $programa->cohortes->first()?->fecha_inicio?->toDateString(),
+                // Para "Inscribirme y pagar" desde la oferta.
+                'cohortes' => $programa->cohortes->map(fn ($cohorte) => [
+                    'id' => $cohorte->id,
+                    'nombre' => $cohorte->nombre,
+                    'fecha_inicio' => $cohorte->fecha_inicio?->toDateString(),
+                ])->values(),
             ])->values(),
             'modulos' => $modulos->map(fn (Modulo $modulo) => [
                 'id' => $modulo->id,

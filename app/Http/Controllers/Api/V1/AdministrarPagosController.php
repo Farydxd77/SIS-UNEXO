@@ -109,9 +109,10 @@ class AdministrarPagosController extends Controller
             ->keyBy(fn (Pago $fila) => $fila->estado->value);
 
         $porMetodo = Pago::aprobados()
-            ->join('metodos_pago', 'metodos_pago.id', '=', 'pagos.metodo_pago_id')
-            ->select('metodos_pago.tipo', DB::raw('count(*) as cantidad'), DB::raw('sum(pagos.monto) as total'))
-            ->groupBy('metodos_pago.tipo')
+            // Los pagos por Stripe no tienen metodo guardado: son con tarjeta.
+            ->leftJoin('metodos_pago', 'metodos_pago.id', '=', 'pagos.metodo_pago_id')
+            ->select(DB::raw("coalesce(metodos_pago.tipo, 'tarjeta') as tipo"), DB::raw('count(*) as cantidad'), DB::raw('sum(pagos.monto) as total'))
+            ->groupBy(DB::raw("coalesce(metodos_pago.tipo, 'tarjeta')"))
             ->get()
             ->keyBy('tipo');
 

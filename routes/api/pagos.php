@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdministrarPagosController;
+use App\Http\Controllers\Api\V1\InscripcionEnLineaController;
 use App\Http\Controllers\Api\V1\MetodoPagoController;
 use App\Http\Controllers\Api\V1\PagoController;
 use App\Http\Controllers\Api\V1\PlanPagoController;
@@ -41,6 +42,20 @@ Route::middleware('permiso:pagos.propios')->prefix('pagos')->group(function () {
         ->whereNumber('cuota')
         ->middleware('throttle:30,1')
         ->name('api.v1.cuotas.pagar');
+});
+
+/*
+| Estudiante: inscripcion en linea desde la oferta, pagando con Stripe
+| (modo de prueba) o con la pasarela simulada si Stripe no esta configurado.
+*/
+Route::middleware('permiso:pagos.propios')->prefix('inscripcion-en-linea')->group(function () {
+    Route::get('configuracion', [InscripcionEnLineaController::class, 'configuracion'])->name('api.v1.inscripcion-en-linea.configuracion');
+    Route::post('/', [InscripcionEnLineaController::class, 'iniciar'])
+        ->middleware('throttle:20,1')
+        ->name('api.v1.inscripcion-en-linea.iniciar');
+    Route::post('confirmar', [InscripcionEnLineaController::class, 'confirmar'])
+        ->middleware('throttle:30,1')
+        ->name('api.v1.inscripcion-en-linea.confirmar');
 });
 
 /*

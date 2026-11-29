@@ -44,4 +44,12 @@ return [
         'password_prueba' => env('CRM_PASSWORD_PRUEBA'),
     ],
 
+    // Pasarela Stripe (Checkout) en MODO DE PRUEBA para la inscripcion en linea.
+    // Sin STRIPE_SECRET se usa la pasarela simulada con los metodos guardados.
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'moneda' => env('STRIPE_MONEDA', 'bob'),
+    ],
+
 ];

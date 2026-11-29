@@ -24,11 +24,17 @@ class PagoResource extends JsonResource
             'moneda' => $this->moneda,
             'estado' => $this->estado->value,
             'mensaje' => $this->mensaje_pasarela,
-            'metodo' => $this->whenLoaded('metodoPago', fn () => [
+            // Los pagos por Stripe no usan un metodo guardado: la tarjeta la maneja Stripe.
+            'metodo' => $this->whenLoaded('metodoPago', fn () => $this->metodoPago ? [
                 'id' => $this->metodoPago->id,
                 'tipo' => $this->metodoPago->tipo->value,
                 'descripcion' => $this->metodoPago->descripcion(),
+            ] : [
+                'id' => null,
+                'tipo' => 'tarjeta',
+                'descripcion' => $this->pasarela === 'stripe' ? 'Stripe (tarjeta)' : 'Sin método',
             ]),
+            'pasarela' => $this->pasarela,
             'usuario' => $this->whenLoaded('usuario', fn () => [
                 'id' => $this->usuario->id,
                 'nombre_completo' => $this->usuario->nombre_completo,

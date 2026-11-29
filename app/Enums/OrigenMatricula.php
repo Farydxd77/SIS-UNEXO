@@ -9,12 +9,15 @@ enum OrigenMatricula: string
 {
     case Api = 'api';
     case Manual = 'manual';
+    // El propio estudiante desde la oferta, tras pagar en linea.
+    case Web = 'web';
 
     public function etiqueta(): string
     {
         return match ($this) {
             self::Api => 'API (CRM)',
             self::Manual => 'Manual',
+            self::Web => 'Inscripción en línea',
         };
     }
 

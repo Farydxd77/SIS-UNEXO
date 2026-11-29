@@ -10,6 +10,17 @@ export interface ProgramaOferta {
     horas: number;
     modulos: { nombre: string; horas: number }[];
     proxima_cohorte: string | null;
+    /** Cohortes abiertas: en una de ellas se inscribe el estudiante. */
+    cohortes: { id: number; nombre: string; fecha_inicio: string | null }[];
+}
+
+/** Respuesta de POST /inscripcion-en-linea y /inscripcion-en-linea/confirmar. */
+export interface ResultadoInscripcion {
+    message?: string;
+    pasarela?: 'stripe' | 'simulada';
+    /** URL de Stripe Checkout a la que se redirige para pagar. */
+    url?: string;
+    pago?: string;
 }
 
 export interface ModuloOferta {

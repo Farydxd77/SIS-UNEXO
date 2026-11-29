@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'user_id', 'metodo_pago_id', 'plan_pago_id', 'cuota_id', 'matricula_id',
     'concepto', 'monto', 'moneda', 'estado', 'codigo_transaccion', 'mensaje_pasarela',
+    'pasarela', 'referencia_externa', 'inscripcion',
 ])]
 class Pago extends Model
 {
@@ -31,6 +32,7 @@ class Pago extends Model
         return [
             'monto' => 'decimal:2',
             'estado' => EstadoPago::class,
+            'inscripcion' => 'array',
         ];
     }
 

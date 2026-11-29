@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/auth/hooks/useAuth';
 import { Alerta, Cargando } from '@/components';
 import { fechaDmy } from '@/mis-cursos/api';
 import { CursoImagen } from '@/mis-cursos/components/CursoImagen';
@@ -24,6 +26,10 @@ function limitar(texto: string | null, largo = 120): string {
 /** Oferta academica (oferta/index): programas completos y modulos sueltos con inscripciones abiertas. */
 export function OfertaPage() {
     const { datos, cargando, error } = useConsulta(() => ofertaApi.obtener(), []);
+    const { tienePermiso } = useAuth();
+    const [consulta] = useSearchParams();
+    // El estudiante puede inscribirse y pagar en linea desde aqui.
+    const puedeInscribirse = tienePermiso('pagos.propios');
     const [filtro, setFiltro] = useState<Filtro>('todo');
     const [buscar, setBuscar] = useState('');
 
@@ -45,7 +51,10 @@ export function OfertaPage() {
             <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
                 <div>
                     <h2 className="text-unexo mb-1">Oferta académica</h2>
-                    <p className="text-secondary mb-0">Programas completos y módulos sueltos con inscripciones abiertas. Para inscribirte, contacta con UNEXO.</p>
+                    <p className="text-secondary mb-0">
+                        Programas completos y módulos sueltos con inscripciones abiertas.{' '}
+                        {puedeInscribirse ? 'Elige un curso, toca "Inscribirme" y paga en línea.' : 'Para inscribirte, contacta con UNEXO.'}
+                    </p>
                 </div>
                 <div className="input-group" style={{ maxWidth: '320px' }}>
                     <span className="input-group-text bg-white">
@@ -68,6 +77,11 @@ export function OfertaPage() {
             </ul>
 
             {error && <Alerta tipo="peligro">{error}</Alerta>}
+            {consulta.get('pago') === 'cancelado' && (
+                <Alerta tipo="aviso" cerrable>
+                    Cancelaste el pago en Stripe: no se hizo ningún cobro ni inscripción. Puedes intentarlo de nuevo cuando quieras.
+                </Alerta>
+            )}
 
             {cargando && !datos ? (
                 <Cargando />
@@ -131,6 +145,14 @@ export function OfertaPage() {
                                                 <span className="small text-secondary">Al contado</span>
                                                 <span className="fw-bold text-unexo">Bs {bolivianos(programa.precio_contado)}</span>
                                             </div>
+                                            {puedeInscribirse && programa.cohortes.length > 0 && (
+                                                <div className="card-footer bg-white border-0 pt-0">
+                                                    <Link to={`/oferta/inscribirme?tipo=programa&id=${programa.id}`} className="btn btn-primary btn-sm w-100">
+                                                        <i className="bi bi-cart-check me-1" />
+                                                        Inscribirme
+                                                    </Link>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
@@ -187,6 +209,14 @@ export function OfertaPage() {
                                                 <span className="small text-secondary">Precio</span>
                                                 <span className="fw-bold text-unexo">Bs {bolivianos(modulo.precio)}</span>
                                             </div>
+                                            {puedeInscribirse && modulo.grupos.length > 0 && (
+                                                <div className="card-footer bg-white border-0 pt-0">
+                                                    <Link to={`/oferta/inscribirme?tipo=modulo&id=${modulo.id}`} className="btn btn-primary btn-sm w-100">
+                                                        <i className="bi bi-cart-check me-1" />
+                                                        Inscribirme
+                                                    </Link>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
