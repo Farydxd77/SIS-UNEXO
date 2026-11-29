@@ -1,5 +1,27 @@
-import { EnConstruccion } from '@/shared/components/EnConstruccion';
+import { useState } from 'react';
+import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
+import { PlanesAdmin } from '../components/PlanesAdmin';
+import { Pestanas } from '../components/Pestanas';
+import { TransaccionesAdmin } from '../components/TransaccionesAdmin';
+
+type Pestana = 'transacciones' | 'planes';
 
 export function AdministrarPagosPage() {
-    return <EnConstruccion titulo="Pagos" descripcion="Pagos y planes de todos los estudiantes." />;
+    const [activa, setActiva] = useState<Pestana>('transacciones');
+
+    return (
+        <>
+            <EncabezadoPagina titulo="Pagos" descripcion="Transacciones y planes de pago de todos los estudiantes." />
+            <Pestanas
+                etiqueta="Secciones de administración de pagos"
+                pestanas={[
+                    { id: 'transacciones', texto: 'Transacciones' },
+                    { id: 'planes', texto: 'Planes de pago' },
+                ]}
+                activa={activa}
+                alCambiar={setActiva}
+            />
+            <div role="tabpanel">{activa === 'transacciones' ? <TransaccionesAdmin /> : <PlanesAdmin />}</div>
+        </>
+    );
 }

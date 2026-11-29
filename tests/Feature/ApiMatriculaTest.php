@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DiaSemana;
 use App\Enums\EstadoMatricula;
 use App\Enums\OrigenMatricula;
 use App\Models\Cohorte;
 use App\Models\Grupo;
+use App\Models\Horario;
 use App\Models\Matricula;
 use App\Models\Modulo;
 use App\Models\Rol;
@@ -132,7 +134,7 @@ class ApiMatriculaTest extends TestCase
         $this->assertSame(3, Matricula::where('estado', EstadoMatricula::Activa)->count());
     }
 
-    public function test_el_mismo_lead_no_se_procesa_dos_veces(): void
+    public function test_el_mismo_lead_no_se_inscribe_dos_veces_en_el_mismo_curso(): void
     {
         Sanctum::actingAs($this->admin, ['matriculas:crear']);
         $grupo = Grupo::factory()->enConvocatoria()->create();
@@ -141,9 +143,51 @@ class ApiMatriculaTest extends TestCase
 
         $this->postJson(route('api.v1.matriculas.store'), $this->datosPersonaNueva($grupo))
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'El lead LEAD-500 del CRM ya fue procesado.');
+            ->assertJsonPath('message', 'El lead LEAD-500 del CRM ya está inscrito en ese curso.');
 
         $this->assertSame(1, Matricula::count());
+    }
+
+    public function test_el_mismo_lead_cursa_dos_cursos_distintos_si_no_chocan_los_horarios(): void
+    {
+        Sanctum::actingAs($this->admin, ['matriculas:crear']);
+        $programa = $this->grupoConHorario([DiaSemana::Lunes, DiaSemana::Miercoles, DiaSemana::Viernes]);
+        $moduloSuelto = $this->grupoConHorario([DiaSemana::Martes, DiaSemana::Jueves]);
+
+        $this->postJson(route('api.v1.matriculas.store'), $this->datosPersonaNueva($programa))->assertCreated();
+        $this->postJson(route('api.v1.matriculas.store'), $this->datosPersonaNueva($moduloSuelto))->assertCreated();
+
+        $this->assertSame(2, Matricula::where('crm_lead_id', 'LEAD-500')->count());
+        $this->assertSame(1, Matricula::distinct()->count('user_id'));
+    }
+
+    public function test_el_mismo_lead_no_se_inscribe_en_otro_curso_que_choca_en_horario(): void
+    {
+        Sanctum::actingAs($this->admin, ['matriculas:crear']);
+        $sql = $this->grupoConHorario([DiaSemana::Lunes]);
+        $python = $this->grupoConHorario([DiaSemana::Lunes], '20:00', '22:00');
+
+        $this->postJson(route('api.v1.matriculas.store'), $this->datosPersonaNueva($sql))->assertCreated();
+
+        $this->postJson(route('api.v1.matriculas.store'), $this->datosPersonaNueva($python))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', fn (string $mensaje) => str_contains($mensaje, 'choca en horario con '.$sql->fresh()->nombre_completo));
+
+        $this->assertSame(1, Matricula::count());
+    }
+
+    /**
+     * @param  array<int, DiaSemana>  $dias
+     */
+    private function grupoConHorario(array $dias, string $desde = '19:00', string $hasta = '21:00'): Grupo
+    {
+        $grupo = Grupo::factory()->enConvocatoria()->create();
+
+        foreach ($dias as $dia) {
+            Horario::factory()->create(['grupo_id' => $grupo->id, 'dia_semana' => $dia, 'hora_inicio' => $desde, 'hora_fin' => $hasta]);
+        }
+
+        return $grupo;
     }
 
     public function test_sin_lead_ni_grupo_responde_los_errores_de_validacion(): void

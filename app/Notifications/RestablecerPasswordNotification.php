@@ -27,10 +27,9 @@ class RestablecerPasswordNotification extends Notification
 
     public function toMail(User $notifiable): MailMessage
     {
-        $url = route('password.reset', [
-            'token' => $this->token,
-            'email' => $notifiable->getEmailForPasswordReset(),
-        ]);
+        // Abre la pantalla de React: /password/restablecer/{token}?email=...
+        $url = route('spa', ['ruta' => 'password/restablecer/'.$this->token])
+            .'?'.http_build_query(['email' => $notifiable->getEmailForPasswordReset()]);
 
         $minutos = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 

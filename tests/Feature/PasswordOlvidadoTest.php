@@ -63,8 +63,9 @@ class PasswordOlvidadoTest extends TestCase
 
         $correo = (new RestablecerPasswordNotification('token-abc'))->toMail($usuario);
 
+        // Abre la pantalla de React para restablecer la contraseña.
         $this->assertSame(
-            route('password.reset', ['token' => 'token-abc', 'email' => 'ana@example.com']),
+            route('spa', ['ruta' => 'password/restablecer/token-abc']).'?email=ana%40example.com',
             $correo->actionUrl,
         );
     }

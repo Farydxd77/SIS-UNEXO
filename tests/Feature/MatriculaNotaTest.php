@@ -343,10 +343,10 @@ class MatriculaNotaTest extends TestCase
             ->assertDontSee('Programa completo');
     }
 
-    public function test_el_mismo_lead_del_crm_no_se_procesa_dos_veces(): void
+    public function test_el_mismo_lead_del_crm_no_se_inscribe_dos_veces_en_el_mismo_grupo(): void
     {
-        Matricula::factory()->create(['crm_lead_id' => 'LEAD-1']);
         $grupo = Grupo::factory()->enConvocatoria()->create();
+        Matricula::factory()->create(['crm_lead_id' => 'LEAD-1', 'grupo_id' => $grupo->id]);
 
         $this->expectException(ReglaDeNegocioException::class);
 

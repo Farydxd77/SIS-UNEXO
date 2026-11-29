@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\BitacoraController;
 use App\Http\Controllers\Api\V1\CatalogoController;
 use App\Http\Controllers\Api\V1\MatriculaController;
 use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\PasswordOlvidadoApiController;
 use App\Http\Controllers\Api\V1\VisitaController;
 use App\Http\Middleware\AccesoApiCrm;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,14 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:10,1')
         ->name('api.v1.auth.login');
+
+    // "¿Olvidaste tu contraseña?": enlace por correo y restablecimiento.
+    Route::post('auth/password/olvidada', [PasswordOlvidadoApiController::class, 'solicitar'])
+        ->middleware('throttle:6,1')
+        ->name('api.v1.auth.password.solicitar');
+    Route::post('auth/password/restablecer', [PasswordOlvidadoApiController::class, 'restablecer'])
+        ->middleware('throttle:6,1')
+        ->name('api.v1.auth.password.restablecer');
 
     // Contador del footer: tambien cuenta la pantalla de login.
     Route::post('visitas', [VisitaController::class, 'store'])

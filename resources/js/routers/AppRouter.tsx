@@ -6,7 +6,7 @@ import { LoginPage } from '@/auth/pages/LoginPage';
 import { rutas as rutasBitacora } from '@/bitacora/rutas';
 import { rutas as rutasCatalogo } from '@/catalogo/rutas';
 import { rutas as rutasCohortes } from '@/cohortes/rutas';
-import { rutas as rutasCuenta } from '@/cuenta/rutas';
+import { rutas as rutasCuenta, rutasPublicas as rutasPublicasCuenta } from '@/cuenta/rutas';
 import { rutas as rutasInicio } from '@/inicio/rutas';
 import { config } from '@/lib/config';
 import { rutas as rutasMatriculas } from '@/matriculas/rutas';
@@ -47,7 +47,7 @@ const enrutador = createBrowserRouter(
     [
         {
             element: <SoloInvitados />,
-            children: [{ path: '/login', element: <LoginPage /> }],
+            children: [{ path: '/login', element: <LoginPage /> }, ...rutasPublicasCuenta],
         },
         {
             element: <RutaProtegida />,

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/hooks/useAuth';
 import { Alerta, Boton, Campo } from '@/components';
 import { config } from '@/lib/config';
@@ -21,6 +21,8 @@ export function LoginPage() {
     const [errores, setErrores] = useState<Errores<Formulario>>({});
     const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
     const [enviando, setEnviando] = useState(false);
+    // Mensaje que deja RestablecerPasswordPage al volver al login.
+    const mensajeExito = (ubicacion.state as { mensaje?: string } | null)?.mensaje ?? null;
 
     const alEnviar = async (evento: FormEvent) => {
         evento.preventDefault();
@@ -66,6 +68,7 @@ export function LoginPage() {
                         <h1 className="mt-2 text-lg font-semibold">Inicia sesión</h1>
                     </div>
 
+                    {mensajeExito && !errorGeneral && <Alerta tipo="exito">{mensajeExito}</Alerta>}
                     {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
                     <Campo
@@ -90,6 +93,12 @@ export function LoginPage() {
                     <Boton type="submit" cargando={enviando} className="w-full">
                         Entrar
                     </Boton>
+
+                    <p className="text-center text-sm">
+                        <Link to="/password/olvidada" className="font-semibold text-primario hover:underline">
+                            ¿Olvidaste tu contraseña?
+                        </Link>
+                    </p>
                 </form>
             </main>
 
