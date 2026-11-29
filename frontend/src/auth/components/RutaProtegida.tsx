@@ -24,7 +24,7 @@ export function RutaProtegida({ permisos = [] }: { permisos?: string[] }) {
 
     // RN 1.7: con el cambio de contraseña pendiente solo puede ir a cambiarla.
     if (usuario?.debe_cambiar_password && ubicacion.pathname !== '/password/cambio') {
-        return <Navigate to="/cuenta/password" replace />;
+        return <Navigate to="/password/cambio" replace />;
     }
 
     if (!tienePermiso(...permisos)) {
