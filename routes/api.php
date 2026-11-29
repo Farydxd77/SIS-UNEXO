@@ -62,6 +62,9 @@ Route::prefix('v1')->group(function () {
     | Con sesion (token Sanctum)
     |----------------------------------------------------------------------
     */
+    // Pagina principal publica.
+    require __DIR__.'/api/publico.php';
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/yo', [AuthController::class, 'yo'])->name('api.v1.auth.yo');
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
@@ -74,7 +77,7 @@ Route::prefix('v1')->group(function () {
             Route::get('bitacora/resumen', [BitacoraController::class, 'resumen'])->name('api.v1.bitacora.resumen');
         });
 
-        foreach (['usuarios', 'catalogo', 'cohortes', 'academico', 'pagos', 'analitica'] as $feature) {
+        foreach (['usuarios', 'catalogo', 'cohortes', 'academico', 'pagos', 'analitica', 'inicio'] as $feature) {
             require __DIR__."/api/{$feature}.php";
         }
     });

@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/hooks/useAuth';
 import { Logo } from '@/components';
+import { MensajesFlash } from '@/shared/components/MensajesFlash';
 import { PanelPreferencias } from '@/shared/components/PanelPreferencias';
 import { Footer } from './Footer';
 
@@ -44,6 +45,7 @@ export function LayoutPublico() {
             )}
 
             <main id="contenido" className="contenido mx-auto">
+                <MensajesFlash />
                 <Outlet />
             </main>
 

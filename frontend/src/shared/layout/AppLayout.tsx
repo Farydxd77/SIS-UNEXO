@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { MensajesFlash } from '@/shared/components/MensajesFlash';
 import { useNavegacion } from '@/shared/hooks/useNavegacion';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -35,6 +36,8 @@ export function AppLayout() {
                             ))}
                         </nav>
                     )}
+
+                    <MensajesFlash />
 
                     <Outlet />
                 </main>
