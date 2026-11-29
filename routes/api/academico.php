@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\GestionMatriculaController;
 use App\Http\Controllers\Api\V1\MisCursosController;
 use App\Http\Controllers\Api\V1\NotaController;
+use App\Http\Controllers\Api\V1\OfertaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +19,7 @@ Route::middleware('permiso:matriculas.gestionar')->group(function () {
     Route::get('matriculas', [GestionMatriculaController::class, 'index'])->name('api.v1.matriculas.index');
     Route::get('matriculas/opciones', [GestionMatriculaController::class, 'opciones'])->name('api.v1.matriculas.opciones');
     Route::get('matriculas/estudiantes', [GestionMatriculaController::class, 'estudiantes'])->name('api.v1.matriculas.estudiantes');
+    Route::get('matriculas/persona', [GestionMatriculaController::class, 'persona'])->name('api.v1.matriculas.persona');
     Route::patch('matriculas/{matricula}/activar', [GestionMatriculaController::class, 'activar'])->name('api.v1.matriculas.activar');
     Route::patch('matriculas/{matricula}/anular', [GestionMatriculaController::class, 'anular'])->name('api.v1.matriculas.anular');
     Route::patch('matriculas/{matricula}/retirar', [GestionMatriculaController::class, 'retirar'])->name('api.v1.matriculas.retirar');
@@ -37,3 +39,8 @@ Route::middleware('permiso:notas.registrar')->group(function () {
     Route::get('cursos/{grupo}/notas', [NotaController::class, 'index'])->name('api.v1.notas.index');
     Route::put('cursos/{grupo}/notas', [NotaController::class, 'update'])->name('api.v1.notas.update');
 });
+
+// Oferta academica en modo lectura (solo lo abierto).
+Route::get('oferta', [OfertaController::class, 'index'])
+    ->middleware('permiso:oferta.ver')
+    ->name('api.v1.oferta.index');

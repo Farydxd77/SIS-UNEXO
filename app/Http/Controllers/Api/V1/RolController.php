@@ -34,13 +34,13 @@ class RolController extends Controller
     }
 
     /**
-     * GET /api/v1/roles/opciones - Lista corta para selects y filtros.
+     * GET /api/v1/roles/opciones - Lista corta para filtros y para los radios del formulario de usuario.
      */
     public function opciones(): JsonResponse
     {
         return response()->json([
-            'data' => Rol::orderBy('nombre')->get(['id', 'nombre'])
-                ->map(fn (Rol $rol) => ['id' => $rol->id, 'nombre' => $rol->nombre, 'etiqueta' => $rol->etiqueta()]),
+            'data' => Rol::orderBy('nombre')->get(['id', 'nombre', 'descripcion'])
+                ->map(fn (Rol $rol) => ['id' => $rol->id, 'nombre' => $rol->nombre, 'etiqueta' => $rol->etiqueta(), 'descripcion' => $rol->descripcion]),
         ]);
     }
 

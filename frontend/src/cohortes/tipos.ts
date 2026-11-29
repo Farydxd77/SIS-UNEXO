@@ -7,6 +7,8 @@ export type EstadoGrupo = 'planificado' | 'en_convocatoria' | 'habilitado' | 'en
 export interface Transicion<E extends string = string> {
     valor: E;
     etiqueta: string;
+    /** Color de Bootstrap del estado destino (secondary, info, ...). */
+    color: string;
 }
 
 export interface Horario {
@@ -33,9 +35,12 @@ export interface Grupo {
     enlace_meet: string | null;
     estado: EstadoGrupo;
     estado_etiqueta: string;
+    estado_color: string;
     transiciones: Transicion<EstadoGrupo>[];
     editable: boolean;
     horarios?: Horario[];
+    /** Ej: "Lun 19:00-21:00, Mie 19:00-21:00" (vacio si no tiene horarios). */
+    resumen_horario?: string;
 }
 
 export interface Cohorte {
@@ -46,6 +51,9 @@ export interface Cohorte {
     fecha_fin: string | null;
     estado: EstadoCohorte;
     estado_etiqueta: string;
+    estado_color: string;
+    /** Finalizada o cancelada. */
+    historico: boolean;
     transiciones: Transicion<EstadoCohorte>[];
     grupos_count?: number;
     matriculas_count?: number;
@@ -66,20 +74,22 @@ export interface Opcion {
 
 export interface OpcionesPlanificacion {
     programas: { id: number; codigo: string; nombre: string; modulos_count: number }[];
+    todos_los_programas: { id: number; codigo: string; nombre: string }[];
     modulos: { id: number; codigo: string; nombre: string }[];
     todos_los_modulos: { id: number; codigo: string; nombre: string }[];
     cohortes: { id: number; nombre: string }[];
     docentes: { id: number; nombre_completo: string }[];
+    todos_los_docentes: { id: number; nombre_completo: string }[];
     dias: { valor: number; etiqueta: string }[];
     estados_grupo: Opcion[];
     estados_cohorte: (Opcion & { historico: boolean })[];
 }
 
 export interface FiltrosCohortes {
-    vista: 'vigentes' | 'historial';
+    vista: '' | 'historial';
     programa: string;
     estado: string;
-    page: number;
+    page: string;
 }
 
 export interface FiltrosGrupos {
@@ -88,7 +98,7 @@ export interface FiltrosGrupos {
     docente: string;
     desde: string;
     hasta: string;
-    page: number;
+    page: string;
 }
 
 export interface DatosCohorte extends Record<string, string> {

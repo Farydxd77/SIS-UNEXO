@@ -6,6 +6,7 @@ use App\Enums\EstadoCohorte;
 use App\Enums\EstadoGrupo;
 use App\Models\Cohorte;
 use App\Models\Grupo;
+use App\Models\Horario;
 use App\Models\Modulo;
 use App\Models\Programa;
 use App\Models\User;
@@ -110,6 +111,36 @@ class ApiCohortesTest extends TestCase
             ->assertJsonCount(2, 'data.grupos')
             ->assertJsonPath('data.grupos.0.id', $grupos[0]->id)
             ->assertJsonPath('resumen.total_grupos', 2);
+    }
+
+    public function test_el_detalle_trae_color_de_estado_y_resumen_de_horario(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        [$cohorte, $grupos] = $this->cohorteConDosGrupos();
+        Horario::factory()->create(['grupo_id' => $grupos[0]->id]);
+
+        $this->getJson("/api/v1/cohortes/{$cohorte->id}")
+            ->assertOk()
+            ->assertJsonPath('data.estado_color', 'secondary')
+            ->assertJsonPath('data.historico', false)
+            ->assertJsonPath('data.transiciones.0.color', 'info')
+            ->assertJsonPath('data.grupos.0.estado_color', 'secondary')
+            ->assertJsonPath('data.grupos.0.resumen_horario', 'Lun 19:00-21:00')
+            ->assertJsonPath('data.grupos.1.resumen_horario', '');
+    }
+
+    public function test_las_opciones_de_filtro_incluyen_programas_en_borrador_y_docentes_inactivos(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $borrador = Programa::factory()->create();
+        $inactivo = $this->crearUsuarioConRol(User::ROL_DOCENTE, ['activo' => false]);
+
+        $respuesta = $this->getJson('/api/v1/planificacion/opciones')->assertOk();
+
+        $this->assertContains($borrador->id, array_column($respuesta->json('todos_los_programas'), 'id'));
+        $this->assertNotContains($borrador->id, array_column($respuesta->json('programas'), 'id'));
+        $this->assertContains($inactivo->id, array_column($respuesta->json('todos_los_docentes'), 'id'));
+        $this->assertNotContains($inactivo->id, array_column($respuesta->json('docentes'), 'id'));
     }
 
     public function test_editar_cohorte_solo_cambia_el_nombre(): void

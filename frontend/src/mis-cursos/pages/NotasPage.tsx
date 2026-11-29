@@ -1,214 +1,211 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Alerta, Boton, Cargando, Insignia, Tabla, type Columna } from '@/components';
+import { isAxiosError } from 'axios';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Alerta, Cargando } from '@/components';
 import { erroresDeCampo } from '@/lib/errores';
 import { cursosApi, mensajeDelServidor } from '@/mis-cursos/api';
-import type { FilaPlanilla, Planilla } from '@/mis-cursos/tipos';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
+import type { Planilla } from '@/mis-cursos/tipos';
 
 /** RN 4.11: nota entre 0 y 100, hasta 2 decimales. Vacio = todavia sin cargar. */
 function validarNota(valor: string): string | null {
-    if (valor.trim() === '') {
+    const limpio = valor.trim();
+    if (limpio === '') {
         return null;
     }
-    if (!/^\d+([.,]\d{1,2})?$/.test(valor.trim())) {
-        return 'La nota debe ser un número (hasta 2 decimales).';
+    if (!/^\d+(\.\d{1,2})?$/.test(limpio)) {
+        return 'La nota debe ser un número con hasta 2 decimales.';
     }
-    const nota = Number(valor.trim().replace(',', '.'));
+    const nota = Number(limpio);
+
     return nota < 0 || nota > 100 ? 'Cada nota debe estar entre 0 y 100.' : null;
 }
 
-/** Planilla de notas del grupo: el docente carga las activas; el admin tambien corrige finalizadas. */
+/** Planilla de notas del grupo (notas/edit): el docente carga las activas; el admin tambien corrige finalizadas. */
 export function NotasPage() {
     const { id = '' } = useParams();
+    const navegar = useNavigate();
+    const ubicacion = useLocation();
     const [planilla, setPlanilla] = useState<Planilla | null>(null);
     const [notas, setNotas] = useState<Record<number, string>>({});
-    const [errores, setErrores] = useState<Record<number, string>>({});
-    const [cargando, setCargando] = useState(true);
+    const [errores, setErrores] = useState<Record<string, string>>({});
     const [errorCarga, setErrorCarga] = useState<string | null>(null);
-    const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-    const [exito, setExito] = useState<string | null>(null);
+    const [version, setVersion] = useState(0);
     const [guardando, setGuardando] = useState(false);
 
-    const cargar = useCallback(async () => {
-        setCargando(true);
-        setErrorCarga(null);
-        try {
-            const datos = await cursosApi.planilla(id);
-            setPlanilla(datos);
-            setNotas(Object.fromEntries(datos.matriculas.map((m) => [m.id, m.nota_final !== null ? String(m.nota_final) : ''])));
-            setErrores({});
-        } catch (error) {
-            setErrorCarga(mensajeDelServidor(error));
-        } finally {
-            setCargando(false);
-        }
-    }, [id]);
-
     useEffect(() => {
-        void cargar();
-    }, [cargar]);
+        let vigente = true;
+        cursosApi
+            .planilla(id)
+            .then((datos) => {
+                if (!vigente) {
+                    return;
+                }
+                setPlanilla(datos);
+                setNotas(Object.fromEntries(datos.matriculas.map((m) => [m.id, m.nota_final !== null ? String(m.nota_final) : ''])));
+                setErrores({});
+            })
+            .catch((error) => {
+                if (!vigente) {
+                    return;
+                }
+                // Como el original: si el grupo no admite notas, vuelve al grupo con el motivo.
+                if (isAxiosError(error) && error.response?.status === 422) {
+                    navegar(`/grupos/${id}`, { replace: true, state: { error: mensajeDelServidor(error) } });
+                    return;
+                }
+                setErrorCarga(mensajeDelServidor(error));
+            });
 
-    const cambiarNota = (matriculaId: number, valor: string) => {
-        setNotas((n) => ({ ...n, [matriculaId]: valor }));
-        setErrores((e) => {
-            const mensaje = validarNota(valor);
-            const { [matriculaId]: _, ...resto } = e;
-            return mensaje ? { ...resto, [matriculaId]: mensaje } : resto;
-        });
-    };
+        return () => {
+            vigente = false;
+        };
+    }, [id, version, navegar]);
 
     const alGuardar = async (evento: FormEvent) => {
         evento.preventDefault();
         if (!planilla) {
             return;
         }
-        setErrorGeneral(null);
-        setExito(null);
 
         const editables = planilla.matriculas.filter((m) => m.editable);
-        const encontrados: Record<number, string> = {};
+        const encontrados: Record<string, string> = {};
         for (const m of editables) {
             const mensaje = validarNota(notas[m.id] ?? '');
             if (mensaje) {
-                encontrados[m.id] = mensaje;
+                encontrados[`notas.${m.id}`] = mensaje;
             }
         }
         setErrores(encontrados);
         if (Object.keys(encontrados).length > 0) {
-            setErrorGeneral('Corrige las notas marcadas antes de guardar.');
             return;
         }
 
         const envio = Object.fromEntries(
             editables.map((m) => {
                 const valor = (notas[m.id] ?? '').trim();
-                return [m.id, valor === '' ? null : Number(valor.replace(',', '.'))];
+                return [m.id, valor === '' ? null : Number(valor)];
             }),
         );
 
         setGuardando(true);
         try {
             const resultado = await cursosApi.guardarNotas(id, envio);
-            await cargar();
-            setExito(resultado.message);
+            navegar(ubicacion.pathname, { replace: true, state: { exito: resultado.message } });
+            setVersion((v) => v + 1);
         } catch (error) {
             const delServidor = erroresDeCampo(error);
-            const porMatricula: Record<number, string> = {};
-            for (const [campo, mensaje] of Object.entries(delServidor)) {
-                const coincide = /^notas\.(\d+)$/.exec(campo);
-                if (coincide) {
-                    porMatricula[Number(coincide[1])] = mensaje;
-                }
-            }
-            setErrores(porMatricula);
-            setErrorGeneral(Object.keys(delServidor).length > 0 ? (delServidor.notas ?? 'Revisa las notas marcadas.') : mensajeDelServidor(error));
+            setErrores(Object.keys(delServidor).length > 0 ? delServidor : { general: mensajeDelServidor(error) });
         } finally {
             setGuardando(false);
         }
     };
 
-    if (cargando && !planilla) {
+    if (errorCarga) {
+        return <Alerta tipo="peligro">{errorCarga}</Alerta>;
+    }
+
+    if (!planilla) {
         return <Cargando />;
     }
 
-    if (errorCarga || !planilla) {
-        return (
-            <div className="space-y-4">
-                <Alerta tipo="peligro">{errorCarga ?? 'No se pudo cargar la planilla.'}</Alerta>
-                <Link to={`/grupos/${id}`} className="text-primario hover:underline">
-                    Volver al grupo
-                </Link>
-            </div>
-        );
-    }
-
-    const columnas: Columna<FilaPlanilla>[] = [
-        {
-            titulo: 'Alumno',
-            celda: (m) => (
-                <div>
-                    <p className="font-semibold">{m.nombre_completo}</p>
-                    <p className="text-xs text-texto-suave">{m.documento ?? '—'}</p>
-                </div>
-            ),
-        },
-        {
-            titulo: 'Estado',
-            celda: (m) => <Insignia tono={m.estado === 'activa' ? 'exito' : 'primario'}>{m.estado_etiqueta}</Insignia>,
-        },
-        {
-            titulo: 'Nota (0 a 100)',
-            celda: (m) => (
-                <div className="flex flex-col gap-1">
-                    <label htmlFor={`nota-${m.id}`} className="sr-only">
-                        Nota de {m.nombre_completo}
-                    </label>
-                    <input
-                        id={`nota-${m.id}`}
-                        type="text"
-                        inputMode="decimal"
-                        disabled={!m.editable}
-                        value={notas[m.id] ?? ''}
-                        onChange={(e) => cambiarNota(m.id, e.target.value)}
-                        aria-invalid={Boolean(errores[m.id])}
-                        aria-describedby={errores[m.id] ? `nota-${m.id}-error` : undefined}
-                        placeholder="Sin nota"
-                        className={`w-28 rounded-tema border bg-superficie px-3 py-1.5 text-texto disabled:opacity-60 ${errores[m.id] ? 'border-peligro' : 'border-borde'}`}
-                    />
-                    {errores[m.id] && (
-                        <p id={`nota-${m.id}-error`} role="alert" className="text-xs text-peligro">
-                            {errores[m.id]}
-                        </p>
-                    )}
-                </div>
-            ),
-        },
-        {
-            titulo: 'Resultado',
-            celda: (m) => {
-                const valor = (notas[m.id] ?? '').trim();
-                if (valor === '' || validarNota(valor)) {
-                    return <span className="text-texto-suave">—</span>;
-                }
-                const aprueba = Number(valor.replace(',', '.')) >= planilla.nota_minima;
-                return <span className={`font-semibold ${aprueba ? 'text-exito' : 'text-peligro'}`}>{aprueba ? 'Aprobado' : 'Reprobado'}</span>;
-            },
-        },
-    ];
-
-    const hayEditables = planilla.matriculas.some((m) => m.editable);
+    const listaErrores = [...new Set(Object.values(errores))];
 
     return (
         <>
-            <EncabezadoPagina
-                titulo="Registro de notas"
-                descripcion={`${planilla.grupo.nombre} · ${planilla.grupo.estado_etiqueta} · Docente: ${planilla.grupo.docente ?? 'sin asignar'}`}
-                acciones={
-                    <Link to={`/grupos/${planilla.grupo.id}`} className="inline-flex items-center rounded-tema border border-borde bg-superficie-2 px-4 py-2 font-semibold text-texto hover:bg-borde/60">
-                        Volver al grupo
-                    </Link>
-                }
-            />
+            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+                <div>
+                    <h2 className="text-unexo mb-0">Notas &middot; {planilla.grupo.nombre}</h2>
+                    <span className="text-secondary">
+                        Docente: {planilla.grupo.docente ?? 'sin asignar'} &middot; nota mínima de aprobación: {planilla.nota_minima}
+                    </span>
+                </div>
+                <Link to={`/grupos/${planilla.grupo.id}`} className="btn btn-outline-secondary">
+                    Volver al grupo
+                </Link>
+            </div>
 
-            <form onSubmit={alGuardar} noValidate className="space-y-4">
-                <Alerta>
-                    Se aprueba con {planilla.nota_minima} o más. Deja vacío lo que aún no calificas. Cuando todas las matrículas activas tengan nota, pasan a
-                    finalizada.
-                    {planilla.es_admin && ' Como administrador también puedes corregir notas ya finalizadas.'}
-                </Alerta>
+            {listaErrores.length > 0 && (
+                <div className="alert alert-danger" role="alert">
+                    <ul className="mb-0">
+                        {listaErrores.map((mensaje) => (
+                            <li key={mensaje}>{mensaje}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
-                {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
-                {exito && <Alerta tipo="exito">{exito}</Alerta>}
+            <div className="alert alert-info small">
+                Carga la nota (0 a 100) de cada alumno con matrícula activa. El resultado se calcula solo. Cuando todas las notas esten cargadas, las matrículas pasan a{' '}
+                <strong>finalizada</strong>.{planilla.es_admin && ' Como administrador también puedes corregir notas ya finalizadas.'}
+            </div>
 
-                <Tabla columnas={columnas} filas={planilla.matriculas} clave={(m) => m.id} vacio="No hay alumnos con matrícula activa en este grupo." />
-
-                {hayEditables && (
-                    <div className="flex justify-end">
-                        <Boton type="submit" cargando={guardando}>
-                            Guardar notas
-                        </Boton>
+            <form onSubmit={alGuardar} noValidate>
+                <div className="card shadow-sm mb-3">
+                    <div className="table-responsive">
+                        <table className="table tabla-compacta align-middle mb-0">
+                            <thead className="table-light">
+                                <tr>
+                                    <th>Alumno</th>
+                                    <th>Estado</th>
+                                    <th style={{ width: '9rem' }}>Nota</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {planilla.matriculas.map((matricula) => (
+                                    <tr key={matricula.id}>
+                                        <td>
+                                            <div className="fw-semibold">{matricula.nombre_completo}</div>
+                                            <div className="small text-secondary">{matricula.documento}</div>
+                                        </td>
+                                        <td>
+                                            <span className={`badge text-bg-${matricula.estado_color}`}>{matricula.estado_etiqueta}</span>
+                                        </td>
+                                        <td>
+                                            {matricula.editable ? (
+                                                <>
+                                                    <input
+                                                        type="number"
+                                                        name={`notas[${matricula.id}]`}
+                                                        min={0}
+                                                        max={100}
+                                                        step="0.01"
+                                                        aria-label={`Nota de ${matricula.nombre_completo}`}
+                                                        value={notas[matricula.id] ?? ''}
+                                                        onChange={(e) => setNotas((n) => ({ ...n, [matricula.id]: e.target.value }))}
+                                                        className={`form-control form-control-sm ${errores[`notas.${matricula.id}`] ? 'is-invalid' : ''}`}
+                                                    />
+                                                    {errores[`notas.${matricula.id}`] && <div className="invalid-feedback">{errores[`notas.${matricula.id}`]}</div>}
+                                                </>
+                                            ) : (
+                                                (matricula.nota_final ?? '--')
+                                            )}
+                                        </td>
+                                        <td>
+                                            {matricula.resultado_etiqueta ? (
+                                                <span className={`badge text-bg-${matricula.resultado_color}`}>{matricula.resultado_etiqueta}</span>
+                                            ) : (
+                                                <span className="text-secondary small">pendiente</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {planilla.matriculas.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} className="text-center text-secondary py-4">
+                                            No hay alumnos con matrícula activa en este grupo.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
                     </div>
+                </div>
+
+                {planilla.matriculas.length > 0 && (
+                    <button type="submit" className="btn btn-unexo" disabled={guardando}>
+                        Guardar notas
+                    </button>
                 )}
             </form>
         </>

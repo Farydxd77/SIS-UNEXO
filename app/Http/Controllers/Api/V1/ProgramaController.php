@@ -127,7 +127,9 @@ class ProgramaController extends Controller
      */
     private function detalle(Programa $programa): ProgramaResource
     {
-        $programa->refresh()->load('modulos')->loadCount(['modulos', 'cohortes']);
+        $programa->refresh()
+            ->load(['modulos', 'cohortes' => fn ($q) => $q->withCount('grupos')])
+            ->loadCount(['modulos', 'cohortes']);
         $conInscritos = $this->sincronizarModulos->modulosConInscritos($programa);
 
         $programa->modulos->each(

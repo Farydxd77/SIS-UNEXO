@@ -84,6 +84,16 @@ class ApiRolesTest extends TestCase
         $this->assertDatabaseHas('roles', ['id' => $rol->id]);
     }
 
+    public function test_las_opciones_de_rol_incluyen_la_descripcion_para_el_formulario_de_usuario(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $rol = Rol::create(['nombre' => 'auditor', 'descripcion' => 'Revisa los pagos']);
+
+        $opcion = collect($this->getJson('/api/v1/roles/opciones')->assertOk()->json('data'))->firstWhere('id', $rol->id);
+
+        $this->assertSame(['id' => $rol->id, 'nombre' => 'auditor', 'etiqueta' => $rol->etiqueta(), 'descripcion' => 'Revisa los pagos'], $opcion);
+    }
+
     public function test_la_matriz_sale_de_la_configuracion_agrupada_por_recurso(): void
     {
         $this->actuarComo(User::ROL_ADMINISTRADOR);

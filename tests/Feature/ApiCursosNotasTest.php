@@ -62,7 +62,47 @@ class ApiCursosNotasTest extends TestCase
             ->assertJsonPath('data.puede_ver_alumnos', false)
             ->assertJsonPath('data.alumnos', [])
             ->assertJsonPath('data.enlace_meet', $grupo->enlace_meet)
-            ->assertJsonPath('data.mi_matricula.estado', 'activa');
+            ->assertJsonPath('data.mi_matricula.estado', 'activa')
+            ->assertJsonPath('data.es_admin', false)
+            ->assertJsonPath('data.admin', null);
+    }
+
+    public function test_el_admin_recibe_transiciones_y_donde_reubicar_de_un_grupo_cancelado(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $cancelado = Grupo::factory()->create(['estado' => EstadoGrupo::Cancelado]);
+        $destino = Grupo::factory()->enConvocatoria()->create(['modulo_id' => $cancelado->modulo_id, 'version' => 2]);
+        Matricula::factory()->create(['grupo_id' => $cancelado->id, 'estado' => EstadoMatricula::Anulada]);
+
+        $this->getJson("/api/v1/cursos/{$cancelado->id}")
+            ->assertOk()
+            ->assertJsonPath('data.estado_color', 'danger')
+            ->assertJsonPath('data.admin.transiciones', [])
+            ->assertJsonPath('data.admin.puede_eliminarse', false)
+            ->assertJsonPath('data.admin.alternativas.0.id', $destino->id)
+            ->assertJsonPath('data.alumnos.0.acciones.reubicar', true)
+            ->assertJsonPath('data.alumnos.0.acciones.activar', false);
+
+        $this->getJson("/api/v1/cursos/{$destino->id}")
+            ->assertJsonPath('data.admin.admite_inscripciones', true)
+            ->assertJsonPath('data.admin.transiciones.0.valor', EstadoGrupo::Habilitado->value)
+            ->assertJsonPath('data.admin.puede_eliminarse', true)
+            ->assertJsonPath('data.admin.alternativas', []);
+    }
+
+    public function test_mis_cursos_solo_da_el_meet_al_alumno_activo(): void
+    {
+        $alumno = $this->actuarComo(User::ROL_ESTUDIANTE);
+        $grupo = Grupo::factory()->enConvocatoria()->conMeet()->create();
+        $matricula = Matricula::factory()->create(['user_id' => $alumno->id, 'grupo_id' => $grupo->id]);
+
+        $this->getJson('/api/v1/cursos')
+            ->assertJsonPath('cursando.0.grupo.enlace_meet', null)
+            ->assertJsonPath('cursando.0.matricula.vigente', true);
+
+        $matricula->update(['estado' => EstadoMatricula::Activa]);
+
+        $this->getJson('/api/v1/cursos')->assertJsonPath('cursando.0.grupo.enlace_meet', $grupo->enlace_meet);
     }
 
     public function test_un_alumno_reservado_no_ve_el_meet(): void

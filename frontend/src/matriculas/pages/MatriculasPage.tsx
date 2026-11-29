@@ -1,197 +1,171 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { Alerta, Boton, Campo, Cargando, Insignia, Paginacion, Selector, Tabla, type Columna } from '@/components';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Alerta, Cargando, Paginacion } from '@/components';
 import { matriculasApi } from '@/matriculas/api';
-import { FormularioInscripcion } from '@/matriculas/components/FormularioInscripcion';
-import { ModalAccionMatricula } from '@/matriculas/components/ModalAccionMatricula';
-import type { AccionMatricula, EstadoMatricula, FiltrosMatriculas, MatriculaGestion, ResultadoInscripcion } from '@/matriculas/tipos';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
+import { AccionesMatricula } from '@/matriculas/components/AccionesMatricula';
+import type { EstadoFlash } from '@/shared/components/MensajesFlash';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 
-const TONOS: Record<EstadoMatricula, 'aviso' | 'exito' | 'neutro' | 'primario' | 'peligro'> = {
-    reservada: 'aviso',
-    activa: 'exito',
-    retirada: 'neutro',
-    finalizada: 'primario',
-    anulada: 'peligro',
-};
-
-const ACCIONES: { accion: AccionMatricula; texto: string; variante: 'secundario' | 'peligro' }[] = [
-    { accion: 'activar', texto: 'Activar', variante: 'secundario' },
-    { accion: 'retirar', texto: 'Retirar', variante: 'secundario' },
-    { accion: 'reubicar', texto: 'Reubicar', variante: 'secundario' },
-    { accion: 'anular', texto: 'Anular', variante: 'peligro' },
-];
-
-const SIN_FILTROS: FiltrosMatriculas = { buscar: '', estado: '', grupo_id: '', page: 1 };
-
+/** Matriculas (matriculas/index): nunca se borran, se retiran o se anulan. */
 export function MatriculasPage() {
-    const [filtros, setFiltros] = useState<FiltrosMatriculas>(SIN_FILTROS);
-    const [busqueda, setBusqueda] = useState('');
-    const [inscribiendo, setInscribiendo] = useState(false);
-    const [pendiente, setPendiente] = useState<{ accion: AccionMatricula; matricula: MatriculaGestion } | null>(null);
-    const [aviso, setAviso] = useState<{ mensaje: string; password?: string | null } | null>(null);
+    const [parametros, setParametros] = useSearchParams();
+    const navegar = useNavigate();
+    const ubicacion = useLocation();
 
-    const { datos, cargando, error, recargar } = useConsulta(() => matriculasApi.listar(filtros), [filtros]);
+    const buscar = parametros.get('buscar') ?? '';
+    const grupoId = parametros.get('grupo') ?? '';
+    const estado = parametros.get('estado') ?? '';
+    const pagina = Number(parametros.get('page')) || 1;
+
+    const [filtros, setFiltros] = useState({ buscar, grupo: grupoId, estado });
+    useEffect(() => setFiltros({ buscar, grupo: grupoId, estado }), [buscar, grupoId, estado]);
+
+    const { datos, cargando, error, recargar } = useConsulta(
+        () => matriculasApi.listar({ buscar, estado, grupo_id: grupoId, page: pagina }),
+        [buscar, estado, grupoId, pagina],
+    );
     const { datos: opciones } = useConsulta(() => matriculasApi.opciones(), []);
 
-    const filtrar = (cambios: Partial<FiltrosMatriculas>) => setFiltros((f) => ({ ...f, ...cambios, page: cambios.page ?? 1 }));
-
-    const alBuscar = (evento: FormEvent) => {
+    const alFiltrar = (evento: FormEvent) => {
         evento.preventDefault();
-        filtrar({ buscar: busqueda.trim() });
+        setParametros(Object.fromEntries(Object.entries({ buscar: filtros.buscar.trim(), grupo: filtros.grupo, estado: filtros.estado }).filter(([, valor]) => valor !== '')));
     };
 
-    const alInscribir = (resultado: ResultadoInscripcion) => {
-        setInscribiendo(false);
-        setAviso({ mensaje: resultado.message, password: resultado.password_temporal });
-        setBusqueda(resultado.estudiante.documento);
-        filtrar({ buscar: resultado.estudiante.documento, estado: '', grupo_id: '' });
+    const irAPagina = (page: number) => {
+        const consulta = new URLSearchParams(parametros);
+        consulta.set('page', String(page));
+        setParametros(consulta);
     };
 
-    const alCompletar = (mensaje: string) => {
-        setPendiente(null);
-        setAviso({ mensaje });
+    /** Como el redirect()->back()->with('exito', ...) de la vista original. */
+    const alTerminarAccion = (flash: EstadoFlash) => {
+        navegar(`${ubicacion.pathname}${ubicacion.search}`, { replace: true, state: flash });
         recargar();
     };
 
-    const columnas: Columna<MatriculaGestion>[] = [
-        {
-            titulo: 'Estudiante',
-            celda: (m) => (
-                <div>
-                    <p className="font-semibold">{m.estudiante.nombre_completo}</p>
-                    <p className="text-xs text-texto-suave">
-                        {m.estudiante.documento ?? '—'} · {m.estudiante.email}
-                    </p>
-                </div>
-            ),
-        },
-        {
-            titulo: 'Grupo',
-            celda: (m) => (
-                <div>
-                    <Link to={`/grupos/${m.grupo.id}`} className="font-semibold text-primario hover:underline">
-                        {m.grupo.nombre}
-                    </Link>
-                    <p className="text-xs text-texto-suave">
-                        {m.programa_completo ? 'Programa completo' : 'Módulo suelto'} · grupo {m.grupo.estado_etiqueta.toLowerCase()}
-                    </p>
-                </div>
-            ),
-        },
-        {
-            titulo: 'Estado',
-            celda: (m) => (
-                <div className="space-y-1">
-                    <Insignia tono={TONOS[m.estado]}>{m.estado_etiqueta}</Insignia>
-                    {m.motivo_retiro && <p className="text-xs text-texto-suave">Motivo: {m.motivo_retiro}</p>}
-                </div>
-            ),
-        },
-        {
-            titulo: 'Origen',
-            celda: (m) => <span className="text-texto-suave">{m.origen_etiqueta}</span>,
-        },
-        {
-            titulo: 'Nota',
-            className: 'text-right',
-            celda: (m) => (m.nota_final !== null ? `${m.nota_final} (${m.resultado_etiqueta})` : '—'),
-        },
-        {
-            titulo: 'Acciones',
-            className: 'text-right',
-            celda: (m) => (
-                <div className="flex flex-wrap justify-end gap-1">
-                    {ACCIONES.filter(({ accion }) => m.acciones[accion]).map(({ accion, texto, variante }) => (
-                        <Boton
-                            key={accion}
-                            type="button"
-                            variante={variante}
-                            className="px-2 py-1 text-xs"
-                            aria-label={`${texto} la matrícula de ${m.estudiante.nombre_completo}`}
-                            onClick={() => setPendiente({ accion, matricula: m })}
-                        >
-                            {texto}
-                        </Boton>
-                    ))}
-                </div>
-            ),
-        },
-    ];
-
     return (
         <>
-            <EncabezadoPagina
-                titulo="Matrículas"
-                descripcion="Inscripciones de estudiantes. Una matrícula nunca se borra: se retira o se anula."
-                acciones={<Boton onClick={() => setInscribiendo(true)}>+ Inscribir estudiante</Boton>}
-            />
-
-            {aviso && (
-                <div className="mb-4">
-                    <Alerta tipo="exito">
-                        <p>{aviso.mensaje}</p>
-                        {aviso.password && (
-                            <p className="mt-1">
-                                Contraseña temporal: <code className="font-bold">{aviso.password}</code> (deberá cambiarla al entrar).
-                            </p>
-                        )}
-                    </Alerta>
+            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 className="text-unexo mb-0">Matrículas</h2>
+                    <small className="text-secondary">{datos?.meta.total ?? 0} matrícula(s). Nunca se borran: se retiran o se anulan.</small>
                 </div>
-            )}
+                <Link to="/matriculas/nueva" className="btn btn-unexo">
+                    + Inscribir
+                </Link>
+            </div>
 
-            <form onSubmit={alBuscar} className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" role="search">
-                <Campo
-                    etiqueta="Buscar"
-                    placeholder="Nombre, apellidos, documento o correo"
-                    value={busqueda}
-                    maxLength={100}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                />
-                <Selector
-                    etiqueta="Estado"
-                    vacio="Todos"
-                    value={filtros.estado}
-                    opciones={(opciones?.estados ?? []).map((e) => ({ valor: e.valor, texto: e.texto }))}
-                    onChange={(e) => filtrar({ estado: e.target.value })}
-                />
-                <Selector
-                    etiqueta="Grupo"
-                    vacio="Todos"
-                    value={filtros.grupo_id}
-                    opciones={(opciones?.grupos ?? []).map((g) => ({ valor: g.id, texto: g.nombre }))}
-                    onChange={(e) => filtrar({ grupo_id: e.target.value })}
-                />
-                <div className="flex gap-2">
-                    <Boton type="submit" variante="secundario" className="flex-1">
-                        Buscar
-                    </Boton>
-                    <Boton
-                        type="button"
-                        variante="fantasma"
-                        onClick={() => {
-                            setBusqueda('');
-                            setFiltros(SIN_FILTROS);
-                        }}
-                    >
-                        Limpiar
-                    </Boton>
+            <form onSubmit={alFiltrar} className="card card-body mb-3">
+                <div className="row g-2">
+                    <div className="col-md-4">
+                        <input
+                            type="text"
+                            name="buscar"
+                            className="form-control"
+                            placeholder="Alumno: nombre o documento..."
+                            maxLength={100}
+                            value={filtros.buscar}
+                            onChange={(e) => setFiltros((f) => ({ ...f, buscar: e.target.value }))}
+                        />
+                    </div>
+                    <div className="col-md-3">
+                        <select name="grupo" className="form-select" value={filtros.grupo} onChange={(e) => setFiltros((f) => ({ ...f, grupo: e.target.value }))}>
+                            <option value="">-- Todos los grupos --</option>
+                            {(opciones?.grupos ?? []).map((g) => (
+                                <option key={g.id} value={g.id}>
+                                    {g.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="col-md-3">
+                        <select name="estado" className="form-select" value={filtros.estado} onChange={(e) => setFiltros((f) => ({ ...f, estado: e.target.value }))}>
+                            <option value="">-- Todos los estados --</option>
+                            {(opciones?.estados ?? []).map((e) => (
+                                <option key={e.valor} value={e.valor}>
+                                    {e.texto}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="col-md-2 d-flex gap-2">
+                        <button className="btn btn-secondary flex-grow-1" type="submit">
+                            Filtrar
+                        </button>
+                        {(buscar || estado || grupoId) && (
+                            <Link to="/matriculas" className="btn btn-outline-danger">
+                                X
+                            </Link>
+                        )}
+                    </div>
                 </div>
             </form>
 
             {error && <Alerta tipo="peligro">{error}</Alerta>}
-            {cargando && !datos && <Cargando />}
 
-            {datos && (
-                <div aria-busy={cargando}>
-                    <Tabla columnas={columnas} filas={datos.data} clave={(m) => m.id} vacio="No hay matrículas con esos filtros." />
-                    <Paginacion meta={datos.meta} alCambiar={(page) => filtrar({ page })} />
+            {cargando && !datos ? (
+                <Cargando />
+            ) : (
+                <div className="card shadow-sm" aria-busy={cargando}>
+                    <div className="table-responsive">
+                        <table className="table table-hover tabla-compacta align-middle mb-0">
+                            <thead className="table-light">
+                                <tr>
+                                    <th>Alumno</th>
+                                    <th>Grupo</th>
+                                    <th>Origen</th>
+                                    <th>Estado</th>
+                                    <th className="text-end">Nota</th>
+                                    <th className="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(datos?.data ?? []).map((matricula) => (
+                                    <tr key={matricula.id}>
+                                        <td>
+                                            <div className="fw-semibold">{matricula.estudiante.nombre_completo}</div>
+                                            <div className="small text-secondary">{matricula.estudiante.documento}</div>
+                                        </td>
+                                        <td>
+                                            <Link to={`/grupos/${matricula.grupo.id}`}>{matricula.grupo.nombre}</Link>
+                                            <div>
+                                                {matricula.programa_completo ? (
+                                                    <span className="badge rounded-pill text-bg-primary">Programa completo</span>
+                                                ) : (
+                                                    <span className="badge rounded-pill text-bg-secondary">Módulo suelto</span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="small">
+                                            {matricula.origen_etiqueta}
+                                            {matricula.crm_lead_id && <div className="text-secondary">{matricula.crm_lead_id}</div>}
+                                        </td>
+                                        <td>
+                                            <span className={`badge text-bg-${matricula.estado_color}`} title={matricula.estado_descripcion}>
+                                                {matricula.estado_etiqueta}
+                                            </span>
+                                        </td>
+                                        <td className="text-end">{matricula.nota_final ?? '--'}</td>
+                                        <td className="text-end">
+                                            {/* La reubicacion se hace desde el detalle del grupo cancelado. */}
+                                            <AccionesMatricula matriculaId={matricula.id} acciones={matricula.acciones} alTerminar={alTerminarAccion} />
+                                        </td>
+                                    </tr>
+                                ))}
+                                {datos && datos.data.length === 0 && (
+                                    <tr>
+                                        <td colSpan={6} className="text-center text-secondary py-4">
+                                            No hay matrículas que coincidan con el filtro.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
-            <FormularioInscripcion abierto={inscribiendo} opciones={opciones} alCerrar={() => setInscribiendo(false)} alInscribir={alInscribir} />
-            <ModalAccionMatricula accion={pendiente?.accion ?? null} matricula={pendiente?.matricula ?? null} alCerrar={() => setPendiente(null)} alCompletar={alCompletar} />
+            {datos && <Paginacion meta={datos.meta} alCambiar={irAPagina} />}
         </>
     );
 }

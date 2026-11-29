@@ -57,8 +57,10 @@ class NotaController extends Controller
                     'documento' => $m->estudiante->documento,
                     'estado' => $m->estado->value,
                     'estado_etiqueta' => $m->estado->etiqueta(),
+                    'estado_color' => $m->estado->color(),
                     'nota_final' => $m->nota_final !== null ? (float) $m->nota_final : null,
                     'resultado_etiqueta' => $m->resultado?->etiqueta(),
+                    'resultado_color' => $m->resultado?->color(),
                     // El docente solo edita activas; el admin tambien corrige finalizadas.
                     'editable' => $m->estado === EstadoMatricula::Activa || $esAdmin,
                 ]),

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Alerta, Boton, Campo, Cargando, Insignia, Paginacion, Selector, Tabla, Tarjeta, type Columna } from '@/components';
+import { useId, useState, type FormEvent } from 'react';
+import { Alerta, Cargando, Insignia, Paginacion, Selector, Tabla, Tarjeta, type Columna } from '@/components';
 import { erroresDeCampo } from '@/lib/errores';
 import { hayErrores, reglas, validar, type Errores } from '@/lib/validacion';
 import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
@@ -9,11 +9,11 @@ import { bitacoraApi, EVENTOS, type EventoBitacora, type FiltrosBitacora, type R
 
 const VACIO: FiltrosBitacora = { evento: '', buscar: '', desde: '', hasta: '' };
 
-const TONO_EVENTO: Record<EventoBitacora, 'exito' | 'peligro' | 'neutro' | 'primario' | 'aviso'> = {
+const TONO_EVENTO: Record<EventoBitacora, 'exito' | 'peligro' | 'neutro' | 'info' | 'aviso'> = {
     login_exitoso: 'exito',
     login_fallido: 'peligro',
     logout: 'neutro',
-    acceso: 'primario',
+    acceso: 'info',
     acceso_denegado: 'aviso',
 };
 
@@ -25,6 +25,7 @@ export function BitacoraPage() {
     const [filtros, setFiltros] = useState<FiltrosBitacora>(VACIO);
     const [pagina, setPagina] = useState(1);
     const [errores, setErrores] = useState<Errores<FiltrosBitacora>>({});
+    const idBuscar = useId();
 
     const resumen = useConsulta(() => bitacoraApi.resumen(), []);
     const registros = useConsulta(
@@ -39,6 +40,8 @@ export function BitacoraPage() {
             }),
         [filtros, pagina],
     );
+
+    const hayFiltros = Object.values(filtros).some((valor) => valor !== '');
 
     const aplicar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -59,7 +62,7 @@ export function BitacoraPage() {
     };
 
     const columnas: Columna<RegistroBitacora>[] = [
-        { titulo: 'Fecha', celda: (r) => (r.fecha ? fechaHora.format(new Date(r.fecha)) : '—'), className: 'whitespace-nowrap' },
+        { titulo: 'Fecha', celda: (r) => (r.fecha ? fechaHora.format(new Date(r.fecha)) : '--'), className: 'text-nowrap small' },
         {
             titulo: 'Evento',
             celda: (r) => <Insignia tono={TONO_EVENTO[r.evento] ?? 'neutro'}>{EVENTOS.find((e) => e.valor === r.evento)?.texto ?? r.evento}</Insignia>,
@@ -68,104 +71,166 @@ export function BitacoraPage() {
             titulo: 'Usuario',
             celda: (r) => (
                 <>
-                    <span className="block">{r.usuario ?? '—'}</span>
-                    {r.email && <span className="block text-xs text-texto-suave">{r.email}</span>}
+                    <div className="fw-semibold">{r.usuario ?? <span className="text-secondary fw-normal">--</span>}</div>
+                    {r.email && <div className="small text-secondary">{r.email}</div>}
                 </>
             ),
         },
-        { titulo: 'IP', celda: (r) => <code className="text-xs">{r.ip ?? '—'}</code> },
+        { titulo: 'IP', celda: (r) => (r.ip ? <code className="small">{r.ip}</code> : <span className="text-secondary">--</span>) },
         {
             titulo: 'Recurso',
             celda: (r) => (
-                <span className="break-all">
-                    {r.metodo && <span className="mr-1 text-xs font-semibold text-texto-suave">{r.metodo}</span>}
-                    {r.recurso ?? '—'}
+                <span className="small text-break">
+                    {r.metodo && <span className="badge text-bg-light border font-monospace me-1">{r.metodo}</span>}
+                    {r.recurso ?? '--'}
                 </span>
             ),
         },
-        { titulo: 'Código', celda: (r) => r.codigo_estado ?? '—', className: 'text-right' },
+        { titulo: 'Código', celda: (r) => r.codigo_estado ?? '--', className: 'text-end' },
     ];
 
     return (
         <>
-            <EncabezadoPagina titulo="Bitácora" descripcion="Inicios de sesión, intentos fallidos y recursos más visitados." />
+            <EncabezadoPagina
+                titulo="Bitácora"
+                descripcion={
+                    resumen.datos
+                        ? `Inicios de sesión, intentos fallidos y recursos más visitados en los últimos ${resumen.datos.periodo_dias} días.`
+                        : 'Inicios de sesión, intentos fallidos y recursos más visitados.'
+                }
+            />
 
             {resumen.error && <Alerta tipo="peligro">{resumen.error}</Alerta>}
             {resumen.cargando && !resumen.datos && <Cargando texto="Cargando indicadores…" />}
 
             {resumen.datos && (
-                <div className="mb-8 space-y-4">
-                    <p className="text-sm text-texto-suave">Últimos {resumen.datos.periodo_dias} días.</p>
-                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                        <TarjetaKpi icono="🔓" etiqueta="Inicios de sesión" valor={formatearNumero(resumen.datos.logins_exitosos)} tono="exito" />
-                        <TarjetaKpi icono="🚫" etiqueta="Intentos fallidos" valor={formatearNumero(resumen.datos.logins_fallidos)} tono="peligro" />
-                        <TarjetaKpi icono="📡" etiqueta="Accesos" valor={formatearNumero(resumen.datos.accesos)} />
-                        <TarjetaKpi icono="⛔" etiqueta="Accesos denegados" valor={formatearNumero(resumen.datos.accesos_denegados)} tono="aviso" />
-                    </div>
+                <>
+                    <section aria-label="Indicadores de seguridad" className="row g-3 mb-4">
+                        <div className="col-6 col-xl-3">
+                            <TarjetaKpi icono="bi-box-arrow-in-right" etiqueta="Inicios de sesión" valor={formatearNumero(resumen.datos.logins_exitosos)} detalle="Exitosos" tono="exito" />
+                        </div>
+                        <div className="col-6 col-xl-3">
+                            <TarjetaKpi icono="bi-shield-exclamation" etiqueta="Intentos fallidos" valor={formatearNumero(resumen.datos.logins_fallidos)} detalle="Credenciales incorrectas" tono="peligro" />
+                        </div>
+                        <div className="col-6 col-xl-3">
+                            <TarjetaKpi icono="bi-broadcast" etiqueta="Accesos" valor={formatearNumero(resumen.datos.accesos)} detalle="Peticiones autenticadas" />
+                        </div>
+                        <div className="col-6 col-xl-3">
+                            <TarjetaKpi icono="bi-slash-circle" etiqueta="Accesos denegados" valor={formatearNumero(resumen.datos.accesos_denegados)} detalle="Sin permiso" tono="aviso" />
+                        </div>
+                    </section>
 
-                    <div className="grid gap-4 lg:grid-cols-3">
-                        <TablaRanking
-                            titulo="Recursos más accedidos"
-                            columna="Recurso"
-                            filas={resumen.datos.recursos_mas_accedidos.map((r) => [r.recurso, r.total])}
-                        />
-                        <TablaRanking
-                            titulo="IPs con más intentos fallidos"
-                            columna="IP"
-                            filas={resumen.datos.ips_con_mas_fallos.map((r) => [r.ip, r.total])}
-                        />
-                        <TablaRanking
-                            titulo="Páginas más visitadas"
-                            columna="Página"
-                            filas={resumen.datos.paginas_mas_visitadas.map((r) => [r.ruta, r.total])}
-                        />
+                    <div className="row g-3 mb-4">
+                        <div className="col-lg-4">
+                            <TablaRanking titulo="Recursos más accedidos" columna="Recurso" filas={resumen.datos.recursos_mas_accedidos.map((r) => [r.recurso, r.total])} />
+                        </div>
+                        <div className="col-lg-4">
+                            <TablaRanking titulo="IPs con más intentos fallidos" columna="IP" filas={resumen.datos.ips_con_mas_fallos.map((r) => [r.ip, r.total])} />
+                        </div>
+                        <div className="col-lg-4">
+                            <TablaRanking titulo="Páginas más visitadas" columna="Página" filas={resumen.datos.paginas_mas_visitadas.map((r) => [r.ruta, r.total])} />
+                        </div>
                     </div>
-                </div>
+                </>
             )}
 
-            <Tarjeta titulo="Registros">
-                <form onSubmit={aplicar} noValidate className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.5fr_1fr_1fr_auto]" aria-label="Filtros de la bitácora">
+            <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+                <h3 className="h5 mb-0">Registros</h3>
+                {registros.datos && (
+                    <small className="text-secondary" role="status">
+                        {formatearNumero(registros.datos.meta.total)} registro(s) encontrados
+                    </small>
+                )}
+            </div>
+
+            <form onSubmit={aplicar} noValidate className="card card-body mb-3" aria-label="Filtros de la bitácora">
+                <div className="row g-2">
                     <Selector
                         etiqueta="Tipo de evento"
-                        vacio="Todos"
+                        etiquetaOculta
+                        className="col-md-3"
+                        vacio="-- Todos los eventos --"
                         opciones={EVENTOS.map((e) => ({ valor: e.valor, texto: e.texto }))}
                         value={borrador.evento}
                         error={errores.evento}
                         onChange={(e) => setBorrador({ ...borrador, evento: e.target.value })}
                     />
-                    <Campo
-                        etiqueta="Buscar"
-                        type="search"
-                        placeholder="IP, correo o recurso"
-                        maxLength={100}
-                        value={borrador.buscar}
-                        error={errores.buscar}
-                        onChange={(e) => setBorrador({ ...borrador, buscar: e.target.value })}
-                    />
-                    <Campo etiqueta="Desde" type="date" value={borrador.desde} error={errores.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
-                    <Campo etiqueta="Hasta" type="date" value={borrador.hasta} error={errores.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
-                    <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-                        <Boton type="submit">Filtrar</Boton>
-                        <Boton type="button" variante="fantasma" onClick={limpiar}>
-                            Limpiar
-                        </Boton>
+                    <div className="col-md-3">
+                        <label htmlFor={idBuscar} className="visually-hidden">
+                            Buscar por IP, correo o recurso
+                        </label>
+                        <input
+                            id={idBuscar}
+                            type="search"
+                            className={`form-control ${errores.buscar ? 'is-invalid' : ''}`}
+                            placeholder="IP, correo o recurso..."
+                            maxLength={100}
+                            value={borrador.buscar}
+                            aria-invalid={Boolean(errores.buscar)}
+                            aria-describedby={errores.buscar ? `${idBuscar}-error` : undefined}
+                            onChange={(e) => setBorrador({ ...borrador, buscar: e.target.value })}
+                        />
+                        {errores.buscar && (
+                            <div id={`${idBuscar}-error`} className="invalid-feedback">
+                                {errores.buscar}
+                            </div>
+                        )}
                     </div>
-                </form>
+                    <CampoFecha etiqueta="Desde" valor={borrador.desde} error={errores.desde} alCambiar={(desde) => setBorrador({ ...borrador, desde })} />
+                    <CampoFecha etiqueta="Hasta" valor={borrador.hasta} error={errores.hasta} alCambiar={(hasta) => setBorrador({ ...borrador, hasta })} />
+                    <div className="col-md-2 d-flex align-items-start gap-2">
+                        <button className="btn btn-secondary flex-grow-1" type="submit">
+                            Filtrar
+                        </button>
+                        {(hayFiltros || hayErrores(errores)) && (
+                            <button type="button" className="btn btn-outline-danger" onClick={limpiar} title="Quitar filtros">
+                                <i className="bi bi-x-lg" aria-hidden />
+                                <span className="visually-hidden">Quitar filtros</span>
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </form>
 
-                {registros.error && <Alerta tipo="peligro">{registros.error}</Alerta>}
-                {registros.cargando && !registros.datos && <Cargando />}
+            {registros.error && <Alerta tipo="peligro">{registros.error}</Alerta>}
+            {registros.cargando && !registros.datos && <Cargando />}
 
-                {registros.datos && (
-                    <div aria-busy={registros.cargando}>
-                        <p className="mb-2 text-sm text-texto-suave" role="status">
-                            {formatearNumero(registros.datos.meta.total)} registros encontrados.
-                        </p>
-                        <Tabla columnas={columnas} filas={registros.datos.data} clave={(r) => r.id} vacio="No hay registros con esos filtros." />
-                        <Paginacion meta={registros.datos.meta} alCambiar={setPagina} />
+            {registros.datos && (
+                <div aria-busy={registros.cargando}>
+                    <Tabla columnas={columnas} filas={registros.datos.data} clave={(r) => r.id} vacio="No hay registros que coincidan con el filtro." />
+                    <Paginacion meta={registros.datos.meta} alCambiar={setPagina} />
+                </div>
+            )}
+        </>
+    );
+}
+
+/** Fecha del filtro con su rotulo a la izquierda (input-group de Bootstrap). */
+function CampoFecha({ etiqueta, valor, error, alCambiar }: { etiqueta: string; valor: string; error?: string; alCambiar: (valor: string) => void }) {
+    const id = useId();
+
+    return (
+        <div className="col-md-2">
+            <div className={`input-group ${error ? 'has-validation' : ''}`}>
+                <label htmlFor={id} className="input-group-text">
+                    {etiqueta}
+                </label>
+                <input
+                    id={id}
+                    type="date"
+                    className={`form-control ${error ? 'is-invalid' : ''}`}
+                    value={valor}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                    onChange={(e) => alCambiar(e.target.value)}
+                />
+                {error && (
+                    <div id={`${id}-error`} className="invalid-feedback">
+                        {error}
                     </div>
                 )}
-            </Tarjeta>
-        </>
+            </div>
+        </div>
     );
 }
 
@@ -186,42 +251,44 @@ function validarFiltros(filtros: FiltrosBitacora): Errores<FiltrosBitacora> {
     return errores;
 }
 
+/** Ranking del periodo como las tablas del panel original: card > table-responsive > table. */
 function TablaRanking({ titulo, columna, filas }: { titulo: string; columna: string; filas: [string, number][] }) {
     return (
-        <Tarjeta titulo={titulo}>
-            {filas.length === 0 ? (
-                <p className="py-4 text-center text-sm text-texto-suave">Sin datos en el período.</p>
-            ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <caption className="sr-only">{titulo}</caption>
-                        <thead className="text-texto-suave">
+        <Tarjeta titulo={titulo} className="h-100" sinRelleno>
+            <div className="table-responsive">
+                <table className="table table-hover tabla-compacta align-middle mb-0">
+                    <caption className="visually-hidden">{titulo}</caption>
+                    <thead className="table-light">
+                        <tr>
+                            <th scope="col" style={{ width: '3rem' }}>
+                                #
+                            </th>
+                            <th scope="col">{columna}</th>
+                            <th scope="col" className="text-end">
+                                Total
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filas.length === 0 && (
                             <tr>
-                                <th scope="col" className="w-8 py-2 font-semibold">
-                                    #
-                                </th>
-                                <th scope="col" className="py-2 font-semibold">
-                                    {columna}
-                                </th>
-                                <th scope="col" className="py-2 text-right font-semibold">
-                                    Total
-                                </th>
+                                <td colSpan={3} className="text-center text-secondary fw-normal py-4">
+                                    Sin datos en el período.
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody className="divide-y divide-borde">
-                            {filas.map(([nombre, total], i) => (
-                                <tr key={nombre}>
-                                    <td className="py-2 text-texto-suave">{i + 1}</td>
-                                    <th scope="row" className="py-2 font-normal break-all text-texto">
-                                        {nombre}
-                                    </th>
-                                    <td className="py-2 text-right font-semibold tabular-nums">{formatearNumero(total)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+                        )}
+                        {filas.map(([nombre, total], i) => (
+                            <tr key={nombre}>
+                                <td className="text-secondary">{i + 1}</td>
+                                <th scope="row" className="fw-normal small text-break">
+                                    {nombre}
+                                </th>
+                                <td className="text-end fw-semibold">{formatearNumero(total)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </Tarjeta>
     );
 }

@@ -51,9 +51,9 @@ export function GraficoLineas({ titulo, categorias, series }: Props) {
 
     return (
         <figure>
-            <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-texto" aria-label="Leyenda">
+            <ul className="list-unstyled d-flex flex-wrap column-gap-4 row-gap-1 small mb-2" aria-label="Leyenda">
                 {series.map((serie) => (
-                    <li key={serie.nombre} className="flex items-center gap-2">
+                    <li key={serie.nombre} className="d-flex align-items-center gap-2">
                         <svg width="22" height="10" aria-hidden>
                             <line x1="1" x2="21" y1="5" y2="5" stroke={serie.color} strokeWidth="3" strokeLinecap="round" strokeDasharray={serie.punteada ? '4 3' : undefined} />
                         </svg>
@@ -62,14 +62,14 @@ export function GraficoLineas({ titulo, categorias, series }: Props) {
                 ))}
             </ul>
 
-            <svg ref={svgRef} viewBox={`0 0 ${ANCHO} ${ALTO}`} className="h-auto w-full touch-pan-y" role="img" aria-labelledby={idTitulo}>
+            <svg ref={svgRef} viewBox={`0 0 ${ANCHO} ${ALTO}`} className="d-block w-100 h-auto" style={{ touchAction: 'pan-y' }} role="img" aria-labelledby={idTitulo}>
                 <title id={idTitulo}>{`${titulo}. Totales del período: ${totales}.`}</title>
 
                 {[0, 1, 2, 3, 4].map((i) => {
                     const valor = (tope / 4) * i;
                     return (
                         <g key={i}>
-                            <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={y(valor)} y2={y(valor)} stroke={COLORES.borde} strokeWidth={1} strokeDasharray={i === 0 ? undefined : '3 4'} />
+                            <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={y(valor)} y2={y(valor)} stroke={i === 0 ? COLORES.bordeFuerte : COLORES.borde} strokeWidth={1} strokeDasharray={i === 0 ? undefined : '3 4'} />
                             <text x={MARGEN.izquierda - 6} y={y(valor) + 4} textAnchor="end" fontSize={11} fill={COLORES.suave}>
                                 {formatearCompacto(valor)}
                             </text>

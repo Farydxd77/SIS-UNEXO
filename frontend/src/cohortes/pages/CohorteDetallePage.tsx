@@ -1,37 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Alerta, Boton, Campo, Cargando, Modal, Tabla, Tarjeta, type Columna } from '@/components';
-import { cohortesApi, gruposApi } from '@/cohortes/api';
-import { CambioDeEstado } from '@/cohortes/components/CambioDeEstado';
+import { Alerta, Cargando } from '@/components';
+import { cohortesApi } from '@/cohortes/api';
 import { InsigniaEstado } from '@/cohortes/components/InsigniaEstado';
-import { resumenHorarios } from '@/cohortes/horarios';
-import type { Grupo } from '@/cohortes/tipos';
-import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
-import { formatearFecha } from '@/lib/formato';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
+import { fechaCorta } from '@/cohortes/horarios';
+import type { EstadoCohorte } from '@/cohortes/tipos';
+import { mensajeDeRegla } from '@/cohortes/errores';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 
-type Aviso = { tipo: 'exito' | 'peligro'; texto: string } | null;
-
+/** Detalle de la cohorte, como cohortes/show.blade.php: linea de tiempo de grupos. */
 export function CohorteDetallePage() {
     const id = Number(useParams().id);
     const navegar = useNavigate();
-    const ubicacion = useLocation();
-    const mensajeInicial = (ubicacion.state as { mensaje?: string } | null)?.mensaje;
-    const [aviso, setAviso] = useState<Aviso>(mensajeInicial ? { tipo: 'exito', texto: mensajeInicial } : null);
-    const [renombrando, setRenombrando] = useState(false);
-    const [nombre, setNombre] = useState('');
-    const [errorNombre, setErrorNombre] = useState<string | undefined>();
-    const [guardando, setGuardando] = useState(false);
-    const [eliminando, setEliminando] = useState(false);
+    const { pathname } = useLocation();
+    const [enviando, setEnviando] = useState(false);
     const { datos, cargando, error, recargar } = useConsulta(() => cohortesApi.obtener(id), [id]);
-
-    const notificar = (texto: string, tipo: 'exito' | 'peligro') => {
-        setAviso({ tipo, texto });
-        if (tipo === 'exito') {
-            recargar();
-        }
-    };
 
     if (cargando && !datos) {
         return <Cargando />;
@@ -41,192 +24,168 @@ export function CohorteDetallePage() {
     }
 
     const cohorte = datos.data;
-    const resumen = datos.resumen;
-    const cerrada = cohorte.estado === 'finalizado' || cohorte.estado === 'cancelado';
+    const grupos = cohorte.grupos ?? [];
+    const { grupos_listos: gruposListos, total_inscritos: totalInscritos } = datos.resumen;
+    const totalGrupos = grupos.length;
 
-    const guardarNombre = async (evento: FormEvent) => {
+    /** Muestra el mensaje como flash en esta misma pagina (como back()->with()). */
+    const avisar = (estado: { exito?: string; error?: string }) => navegar(pathname, { replace: true, state: estado });
+
+    const cambiarEstado = async (evento: FormEvent, destino: EstadoCohorte) => {
         evento.preventDefault();
-        if (nombre.trim() === '') {
-            setErrorNombre('El nombre de la edición es obligatorio.');
-            return;
-        }
-        if (nombre.length > 255) {
-            setErrorNombre('El nombre no puede superar los 255 caracteres.');
-            return;
-        }
-        setGuardando(true);
+        setEnviando(true);
         try {
-            const respuesta = await cohortesApi.renombrar(cohorte.id, nombre);
-            setRenombrando(false);
-            notificar(respuesta.mensaje, 'exito');
+            avisar({ exito: (await cohortesApi.cambiarEstado(cohorte.id, destino)).mensaje });
+            recargar();
         } catch (e) {
-            setErrorNombre(erroresDeCampo(e).nombre ?? mensajeDeError(e));
+            avisar({ error: mensajeDeRegla(e) });
         } finally {
-            setGuardando(false);
+            setEnviando(false);
         }
     };
 
-    const eliminar = async () => {
-        setEliminando(true);
+    const eliminar = async (evento: FormEvent) => {
+        evento.preventDefault();
+        setEnviando(true);
         try {
-            await cohortesApi.eliminar(cohorte.id);
-            navegar('/cohortes');
+            const respuesta = await cohortesApi.eliminar(cohorte.id);
+            navegar('/cohortes', { state: { exito: respuesta.mensaje } });
         } catch (e) {
-            setAviso({ tipo: 'peligro', texto: mensajeDeError(e) });
-        } finally {
-            setEliminando(false);
+            avisar({ error: mensajeDeRegla(e) });
+            setEnviando(false);
         }
     };
-
-    const columnas: Columna<Grupo>[] = [
-        {
-            titulo: 'Grupo',
-            celda: (g) => (
-                <div>
-                    <p className="font-semibold">{g.nombre}</p>
-                    <p className="text-xs text-texto-suave">{g.modulo?.codigo}</p>
-                </div>
-            ),
-        },
-        { titulo: 'Fechas', celda: (g) => `${formatearFecha(g.fecha_inicio)} – ${formatearFecha(g.fecha_fin)}` },
-        { titulo: 'Docente', celda: (g) => g.docente?.nombre_completo ?? <span className="text-aviso">Sin docente</span> },
-        { titulo: 'Horario', celda: (g) => resumenHorarios(g.horarios) },
-        { titulo: 'Meet', celda: (g) => (g.enlace_meet ? <span className="text-exito">Asignado</span> : <span className="text-aviso">Falta</span>) },
-        { titulo: 'Inscritos', celda: (g) => `${g.inscritos ?? 0} / ${g.cupo_minimo}` },
-        { titulo: 'Estado', celda: (g) => <InsigniaEstado estado={g.estado} etiqueta={g.estado_etiqueta} /> },
-        {
-            titulo: 'Acciones',
-            className: 'min-w-[16rem]',
-            celda: (g) => (
-                <div className="flex flex-col gap-2">
-                    {g.editable && (
-                        <Link to={`/grupos/${g.id}/editar`} state={{ volverA: `/cohortes/${cohorte.id}` }} className="font-semibold text-primario hover:underline">
-                            Editar grupo
-                        </Link>
-                    )}
-                    <CambioDeEstado
-                        nombre={g.nombre}
-                        transiciones={g.transiciones}
-                        cambiar={async (estado) => (await gruposApi.cambiarEstado(g.id, estado)).mensaje}
-                        alTerminar={notificar}
-                    />
-                </div>
-            ),
-        },
-    ];
 
     return (
         <>
-            <EncabezadoPagina
-                titulo={cohorte.nombre}
-                descripcion={cohorte.programa ? `${cohorte.programa.codigo} — ${cohorte.programa.nombre}` : undefined}
-                acciones={
-                    <div className="flex flex-wrap gap-2">
-                        <Link to="/cohortes" className="rounded-tema border border-borde bg-superficie-2 px-4 py-2 font-semibold text-texto hover:bg-borde/60">
-                            Volver
-                        </Link>
-                        {!cerrada && (
-                            <Link to={`/cohortes/${cohorte.id}/asignar`} className="rounded-tema bg-primario px-4 py-2 font-semibold text-primario-texto hover:opacity-90">
-                                Asignar docentes y Meet
-                            </Link>
-                        )}
-                    </div>
-                }
-            />
-
-            <div className="space-y-6">
-                {aviso && <Alerta tipo={aviso.tipo}>{aviso.texto}</Alerta>}
-
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Tarjeta>
-                        <p className="text-sm text-texto-suave">Estado</p>
-                        <div className="mt-1">
-                            <InsigniaEstado estado={cohorte.estado} etiqueta={cohorte.estado_etiqueta} />
-                        </div>
-                    </Tarjeta>
-                    <Tarjeta>
-                        <p className="text-sm text-texto-suave">Fechas</p>
-                        <p className="font-semibold">
-                            {formatearFecha(cohorte.fecha_inicio)} – {formatearFecha(cohorte.fecha_fin)}
-                        </p>
-                    </Tarjeta>
-                    <Tarjeta>
-                        <p className="text-sm text-texto-suave">Grupos listos (docente y horario)</p>
-                        <p className="text-2xl font-bold">
-                            {resumen.grupos_listos} / {resumen.total_grupos}
-                        </p>
-                    </Tarjeta>
-                    <Tarjeta>
-                        <p className="text-sm text-texto-suave">Inscritos vigentes</p>
-                        <p className="text-2xl font-bold">{resumen.total_inscritos}</p>
-                    </Tarjeta>
+            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+                <div>
+                    <h2 className="text-unexo mb-0">{cohorte.nombre}</h2>
+                    <InsigniaEstado color={cohorte.estado_color} etiqueta={cohorte.estado_etiqueta} />
+                    <span className="text-secondary ms-2">
+                        {cohorte.programa && <Link to={`/programas/${cohorte.programa.id}`}>{cohorte.programa.codigo}</Link>} · {fechaCorta(cohorte.fecha_inicio)}
+                        {cohorte.fecha_fin && ` al ${fechaCorta(cohorte.fecha_fin)}`}
+                    </span>
                 </div>
-
-                <Tarjeta
-                    titulo="Acciones de la cohorte"
-                    acciones={
-                        <div className="flex flex-wrap gap-2">
-                            <Boton
-                                variante="secundario"
-                                onClick={() => {
-                                    setNombre(cohorte.nombre);
-                                    setErrorNombre(undefined);
-                                    setRenombrando(true);
-                                }}
-                            >
-                                Renombrar
-                            </Boton>
-                            {cohorte.estado === 'planificado' && (
-                                <Boton variante="fantasma" cargando={eliminando} onClick={eliminar}>
-                                    Eliminar
-                                </Boton>
-                            )}
-                        </div>
-                    }
-                >
-                    {cerrada ? (
-                        <p className="text-texto-suave">La cohorte está cerrada y ya no cambia de estado.</p>
-                    ) : (
-                        <CambioDeEstado
-                            nombre={cohorte.nombre}
-                            transiciones={cohorte.transiciones}
-                            cambiar={async (estado) => (await cohortesApi.cambiarEstado(cohorte.id, estado)).mensaje}
-                            alTerminar={notificar}
-                        />
-                    )}
-                </Tarjeta>
-
-                <Tarjeta titulo="Línea de tiempo de grupos">
-                    <Tabla columnas={columnas} filas={cohorte.grupos ?? []} clave={(g) => g.id} vacio="Esta cohorte no tiene grupos." />
-                </Tarjeta>
+                <div className="d-flex flex-wrap gap-2">
+                    <Link to={`/cohortes/${cohorte.id}/asignar`} className="btn btn-primary">
+                        <i className="bi bi-person-video3 me-1"></i>Asignar docentes y Meet
+                    </Link>
+                    <Link to={`/matriculas/nueva?cohorte=${cohorte.id}`} className="btn btn-outline-success">
+                        Inscribir alumno
+                    </Link>
+                    <Link to={`/cohortes/${cohorte.id}/editar`} className="btn btn-outline-primary">
+                        Editar
+                    </Link>
+                    <Link to="/cohortes" className="btn btn-outline-secondary">
+                        Volver
+                    </Link>
+                </div>
             </div>
 
-            <Modal
-                abierto={renombrando}
-                titulo="Renombrar cohorte"
-                alCerrar={() => setRenombrando(false)}
-                pie={
-                    <>
-                        <Boton type="button" variante="secundario" onClick={() => setRenombrando(false)}>
-                            Cancelar
-                        </Boton>
-                        <Boton type="submit" form="form-renombrar" cargando={guardando}>
-                            Guardar
-                        </Boton>
-                    </>
-                }
-            >
-                <form id="form-renombrar" onSubmit={guardarNombre} noValidate>
-                    <Campo
-                        etiqueta="Nombre de la edición"
-                        required
-                        value={nombre}
-                        error={errorNombre}
-                        onChange={(e) => setNombre(e.target.value)}
-                        ayuda="El programa y las fechas no cambian: los grupos se ajustan uno a uno."
-                    />
-                </form>
-            </Modal>
+            {/* Que sigue en esta cohorte, con el boton para hacerlo. */}
+            {!cohorte.historico &&
+                (gruposListos < totalGrupos ? (
+                    <div className="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>Siguiente paso: asignar docentes y horarios.</strong> {gruposListos} de {totalGrupos} grupos están listos. Se completan todos en una
+                            sola pantalla.
+                        </div>
+                        <Link to={`/cohortes/${cohorte.id}/asignar`} className="btn btn-sm btn-unexo">
+                            <i className="bi bi-person-video3 me-1"></i>Asignar ahora
+                        </Link>
+                    </div>
+                ) : cohorte.estado === 'planificado' ? (
+                    <div className="alert alert-info">
+                        <strong>Siguiente paso: pasarla a &quot;En convocatoria&quot;.</strong> Todos los grupos tienen docente y horario. Usa el botón de &quot;Estado de la
+                        cohorte&quot;, a la derecha, para empezar a inscribir.
+                    </div>
+                ) : (
+                    <div className="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <strong>Lista para inscribir.</strong> Los alumnos que inscribas entran a todos los módulos de esta cohorte.
+                        </div>
+                        <Link to={`/matriculas/nueva?cohorte=${cohorte.id}`} className="btn btn-sm btn-success">
+                            <i className="bi bi-person-plus me-1"></i>Inscribir alumno
+                        </Link>
+                    </div>
+                ))}
+
+            <div className="row g-3">
+                <div className="col-lg-8">
+                    <div className="card shadow-sm">
+                        <div className="card-header bg-white fw-semibold d-flex justify-content-between">
+                            <span>Línea de tiempo de grupos</span>
+                            <span className={`badge text-bg-${gruposListos === totalGrupos ? 'success' : 'warning'}`}>
+                                {gruposListos} de {totalGrupos} con docente y horario
+                            </span>
+                        </div>
+                        <div className="card-body">
+                            <ol className="linea-tiempo list-unstyled mb-0">
+                                {grupos.map((grupo) => (
+                                    <li key={grupo.id} className="pb-3">
+                                        <div className="d-flex flex-wrap justify-content-between gap-2">
+                                            <Link to={`/grupos/${grupo.id}`} className="fw-semibold">
+                                                {grupo.nombre}
+                                            </Link>
+                                            <InsigniaEstado color={grupo.estado_color} etiqueta={grupo.estado_etiqueta} />
+                                        </div>
+                                        <div className="small text-secondary">
+                                            {fechaCorta(grupo.fecha_inicio)} al {fechaCorta(grupo.fecha_fin)} · {grupo.docente?.nombre_completo ?? 'sin docente'} ·{' '}
+                                            {grupo.resumen_horario || 'sin horario'}
+                                        </div>
+                                        <div className="small">
+                                            Inscritos:{' '}
+                                            <span className={`badge text-bg-${(grupo.inscritos ?? 0) >= grupo.cupo_minimo ? 'success' : 'light border'}`}>
+                                                {grupo.inscritos ?? 0} / {grupo.cupo_minimo}
+                                            </span>
+                                            <Link to={`/grupos/${grupo.id}/editar?volver=cohorte`} className="ms-2">
+                                                Editar este grupo
+                                            </Link>
+                                        </div>
+                                    </li>
+                                ))}
+                                {grupos.length === 0 && <li className="text-secondary">Esta cohorte no tiene grupos.</li>}
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="col-lg-4">
+                    <div className="card shadow-sm mb-3">
+                        <div className="card-body">
+                            <div className="text-secondary small">Inscripciones vigentes (todos los grupos)</div>
+                            <div className="fs-3 fw-bold">{totalInscritos}</div>
+                        </div>
+                    </div>
+
+                    <div className="card shadow-sm mb-3">
+                        <div className="card-header bg-white fw-semibold">Estado de la cohorte</div>
+                        <div className="card-body">
+                            {cohorte.transiciones.map((destino) => (
+                                <form key={destino.valor} onSubmit={(e) => cambiarEstado(e, destino.valor)} className="d-inline">
+                                    <button type="submit" className={`btn btn-sm btn-outline-${destino.color} mb-1`} disabled={enviando}>
+                                        Pasar a {destino.etiqueta}
+                                    </button>{' '}
+                                </form>
+                            ))}
+                            {cohorte.transiciones.length === 0 && <span className="text-secondary small">No hay transiciones disponibles.</span>}
+                            <p className="small text-secondary mt-2 mb-0">Cancelar la cohorte cancela sus grupos pendientes y anula sus matrículas.</p>
+                        </div>
+                    </div>
+
+                    <div className="card shadow-sm border-danger-subtle">
+                        <div className="card-body">
+                            <form onSubmit={eliminar}>
+                                <button type="submit" className="btn btn-sm btn-outline-danger w-100" disabled={enviando}>
+                                    Eliminar cohorte
+                                </button>
+                            </form>
+                            <p className="small text-secondary mt-2 mb-0">Solo si se creo por error: sin inscritos y con todos sus grupos planificados.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </>
     );
 }

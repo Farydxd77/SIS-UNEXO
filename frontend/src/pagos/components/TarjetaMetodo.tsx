@@ -4,51 +4,53 @@ import { nombresMarca } from '../tarjetas';
 import type { MetodoPago } from '../tipos';
 
 const iconos: Record<MetodoPago['tipo'], string> = {
-    tarjeta: '💳',
-    qr_simple: '🔳',
-    transferencia: '🏦',
+    tarjeta: 'bi-credit-card-2-front',
+    qr_simple: 'bi-qr-code',
+    transferencia: 'bi-bank',
 };
 
-/** Representacion visual de un metodo de pago (tarjeta con •••• 1234, QR o transferencia). */
+/** Un metodo de pago como card: marca, •••• ultimos 4, titular y vencimiento (o QR / transferencia). */
 export function TarjetaMetodo({ metodo, acciones }: { metodo: MetodoPago; acciones?: ReactNode }) {
     const esTarjeta = metodo.tipo === 'tarjeta';
 
     return (
-        <article
-            aria-label={metodo.descripcion}
-            className="flex flex-col justify-between gap-4 rounded-tema border border-borde bg-superficie-2 p-5 shadow-sm"
-        >
-            <div className="flex items-start justify-between gap-2">
-                <div>
-                    <p className="text-sm text-texto-suave">{metodo.alias}</p>
-                    <p className="text-lg font-bold text-texto">
-                        {esTarjeta && metodo.marca ? nombresMarca[metodo.marca] : metodo.tipo_etiqueta}
-                    </p>
+        <article aria-label={metodo.descripcion} className="card h-100">
+            <div className="card-body">
+                <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div className="min-w-0">
+                        <div className="curso-categoria text-truncate">{metodo.alias || metodo.tipo_etiqueta}</div>
+                        <div className="fw-semibold text-unexo fs-5">{esTarjeta && metodo.marca ? nombresMarca[metodo.marca] : metodo.tipo_etiqueta}</div>
+                    </div>
+                    <i className={`bi ${iconos[metodo.tipo]} fs-2 text-unexo`} aria-hidden />
                 </div>
-                <span aria-hidden className="text-3xl">
-                    {iconos[metodo.tipo]}
-                </span>
+
+                {esTarjeta ? (
+                    <>
+                        <div className="font-monospace fs-5 mb-2" aria-label={`Terminada en ${metodo.ultimos_digitos}`}>
+                            •••• •••• •••• {metodo.ultimos_digitos}
+                        </div>
+                        <div className="d-flex justify-content-between gap-2 small text-secondary">
+                            <span className="text-truncate">{metodo.titular}</span>
+                            <span className="text-nowrap">
+                                Vence {String(metodo.mes_vencimiento).padStart(2, '0')}/{String(metodo.anio_vencimiento).slice(-2)}
+                            </span>
+                        </div>
+                    </>
+                ) : (
+                    <p className="small text-secondary mb-0">Pago simulado: se aprueba al confirmar.</p>
+                )}
             </div>
 
-            {esTarjeta ? (
-                <div>
-                    <p className="font-mono text-xl tracking-widest text-texto" aria-label={`Terminada en ${metodo.ultimos_digitos}`}>
-                        •••• •••• •••• {metodo.ultimos_digitos}
-                    </p>
-                    <div className="mt-2 flex justify-between text-sm text-texto-suave">
-                        <span className="truncate">{metodo.titular}</span>
-                        <span>
-                            Vence {String(metodo.mes_vencimiento).padStart(2, '0')}/{String(metodo.anio_vencimiento).slice(-2)}
-                        </span>
-                    </div>
-                </div>
-            ) : (
-                <p className="text-sm text-texto-suave">Pago simulado: se aprueba al confirmar.</p>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                {metodo.predeterminado ? <Insignia tono="primario">Predeterminado</Insignia> : <span />}
-                {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
+            <div className="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                {metodo.predeterminado ? (
+                    <Insignia tono="primario">
+                        <i className="bi bi-star-fill me-1" aria-hidden />
+                        Predeterminado
+                    </Insignia>
+                ) : (
+                    <span />
+                )}
+                {acciones && <div className="acciones">{acciones}</div>}
             </div>
         </article>
     );

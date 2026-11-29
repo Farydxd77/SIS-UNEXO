@@ -1,51 +1,61 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 type Tono = 'primario' | 'exito' | 'peligro' | 'aviso' | 'acento';
 
-const tonos: Record<Tono, string> = {
-    primario: 'border-t-primario',
-    exito: 'border-t-exito',
-    peligro: 'border-t-peligro',
-    aviso: 'border-t-aviso',
-    acento: 'border-t-acento',
+/**
+ * Fondo de la cifra segun el tono, con los mismos degradados que
+ * .tarjeta-cifra usa en el panel del administrador (public/css/unexo.css).
+ */
+const fondos: Record<Tono, string> = {
+    primario: 'linear-gradient(135deg, var(--navy), var(--navy-3))',
+    exito: 'linear-gradient(135deg, var(--turquesa-texto), var(--turquesa))',
+    peligro: 'linear-gradient(135deg, var(--rojo-3), var(--rojo))',
+    aviso: 'linear-gradient(135deg, var(--navy-3), var(--turquesa-texto))',
+    acento: 'linear-gradient(135deg, var(--azul-2), var(--azul))',
 };
 
-/** Indicador clave: un numero grande con su etiqueta (no necesita grafico). */
+/**
+ * Indicador clave como las cifras del panel original (.tarjeta-cifra):
+ * etiqueta en versalitas, icono de Bootstrap Icons, numero grande y detalle.
+ * `icono` es una clase de Bootstrap Icons (p. ej. "bi-people").
+ */
 export function TarjetaKpi({ etiqueta, valor, detalle, icono, tono = 'primario' }: { etiqueta: string; valor: ReactNode; detalle?: ReactNode; icono?: string; tono?: Tono }) {
+    const estilo: CSSProperties = { background: fondos[tono] };
+
     return (
-        <div className={`rounded-tema border border-borde border-t-4 bg-superficie p-4 shadow-sm ${tonos[tono]}`}>
-            <p className="flex items-center gap-2 text-sm font-semibold text-texto-suave">
-                {icono && <span aria-hidden>{icono}</span>}
-                {etiqueta}
-            </p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums text-texto">{valor}</p>
-            {detalle && <p className="mt-1 text-xs text-texto-suave">{detalle}</p>}
+        <div className="tarjeta-cifra" style={estilo}>
+            <div className="d-flex justify-content-between align-items-start gap-2">
+                <span className="etiqueta">{etiqueta}</span>
+                {icono?.startsWith('bi-') && <i className={`bi ${icono}`} aria-hidden />}
+            </div>
+            <div className="numero">{valor}</div>
+            {detalle && <div className="detalle">{detalle}</div>}
         </div>
     );
 }
 
-/** Medidor de porcentaje (p. ej. ocupacion de cupos). */
+/** Medidor de porcentaje (p. ej. ocupacion de cupos) con la barra de progreso de Bootstrap. */
 export function Medidor({ etiqueta, porcentaje, detalle }: { etiqueta: string; porcentaje: number; detalle?: string }) {
     const acotado = Math.min(100, Math.max(0, porcentaje));
 
     return (
         <div>
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-texto">{etiqueta}</span>
-                <span className="text-2xl font-extrabold tabular-nums text-texto">{acotado.toLocaleString('es-BO')} %</span>
+            <div className="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+                <span className="fw-semibold">{etiqueta}</span>
+                <span className="fs-4 fw-bold">{acotado.toLocaleString('es-BO')} %</span>
             </div>
             <div
+                className="progress"
                 role="progressbar"
                 aria-label={etiqueta}
                 aria-valuenow={acotado}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuetext={`${acotado} %${detalle ? `, ${detalle}` : ''}`}
-                className="h-3 overflow-hidden rounded-full bg-superficie-2"
             >
-                <div className="h-full rounded-full bg-primario" style={{ width: `${acotado}%` }} />
+                <div className="progress-bar" style={{ width: `${acotado}%` }} />
             </div>
-            {detalle && <p className="mt-1 text-xs text-texto-suave">{detalle}</p>}
+            {detalle && <div className="small text-secondary mt-2">{detalle}</div>}
         </div>
     );
 }

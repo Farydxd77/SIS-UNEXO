@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Alerta, Boton, Campo, Cargando, Selector, Tarjeta } from '@/components';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alerta, Cargando } from '@/components';
 import { gruposApi } from '@/cohortes/api';
-import { EditorHorarios } from '@/cohortes/components/EditorHorarios';
+import { CamposGrupo } from '@/cohortes/components/CamposGrupo';
 import { InsigniaEstado } from '@/cohortes/components/InsigniaEstado';
-import { filasDesde, filaVacia, validarHorarios } from '@/cohortes/horarios';
+import { mensajeDeRegla } from '@/cohortes/errores';
+import { filasDesde, validarHorarios } from '@/cohortes/horarios';
 import { useOpcionesPlanificacion } from '@/cohortes/hooks/useOpcionesPlanificacion';
 import type { DatosGrupo, Grupo } from '@/cohortes/tipos';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
 import { hayErrores, reglas, validar } from '@/lib/validacion';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
 
 const vacio: DatosGrupo = {
     modulo_id: '',
@@ -17,10 +17,10 @@ const vacio: DatosGrupo = {
     docente_id: '',
     fecha_inicio: '',
     fecha_fin: '',
-    cupo_minimo: '20',
+    cupo_minimo: '',
     cupo_maximo: '',
     enlace_meet: '',
-    horarios: [filaVacia()],
+    horarios: [],
 };
 
 function desdeGrupo(grupo: Grupo): DatosGrupo {
@@ -37,13 +37,16 @@ function desdeGrupo(grupo: Grupo): DatosGrupo {
     };
 }
 
-/** Crear (sin :id) o editar un grupo, con sus horarios y deteccion de choques. */
+/**
+ * Nuevo grupo (sin :id) o editar grupo, como grupos/create.blade.php y
+ * grupos/edit.blade.php. Con ?volver=cohorte, al guardar se vuelve a la cohorte.
+ */
 export function GrupoFormPage() {
     const { id } = useParams();
     const esEdicion = id !== undefined;
     const navegar = useNavigate();
-    const volverA = (useLocation().state as { volverA?: string } | null)?.volverA ?? '/cohortes';
-    const { opciones, error: errorOpciones } = useOpcionesPlanificacion();
+    const [consulta] = useSearchParams();
+    const { opciones } = useOpcionesPlanificacion();
     const [grupo, setGrupo] = useState<Grupo | null>(null);
     const [datos, setDatos] = useState<DatosGrupo>(vacio);
     const [cargando, setCargando] = useState(esEdicion);
@@ -59,19 +62,26 @@ export function GrupoFormPage() {
         gruposApi
             .obtener(Number(id))
             .then((g) => {
-                if (vigente) {
-                    setGrupo(g);
-                    setDatos(desdeGrupo(g));
+                if (!vigente) {
+                    return;
                 }
+                if (!g.editable) {
+                    navegar(`/grupos/${g.id}`, { replace: true, state: { error: `El grupo está ${g.estado_etiqueta}: ya no se puede editar.` } });
+                    return;
+                }
+                setGrupo(g);
+                setDatos(desdeGrupo(g));
             })
             .catch((e) => vigente && setErrorGeneral(mensajeDeError(e)))
             .finally(() => vigente && setCargando(false));
         return () => {
             vigente = false;
         };
-    }, [id, esEdicion]);
+    }, [id, esEdicion, navegar]);
 
-    const cambiar = (cambio: Partial<DatosGrupo>) => setDatos({ ...datos, ...cambio });
+    const volverACohorte = consulta.get('volver') === 'cohorte' && grupo?.cohorte_id ? grupo.cohorte_id : null;
+
+    const cambiar = (cambio: Partial<DatosGrupo>) => setDatos((actuales) => ({ ...actuales, ...cambio }));
 
     const validarCliente = (): Record<string, string> => {
         const { horarios, ...textos } = datos;
@@ -118,15 +128,14 @@ export function GrupoFormPage() {
         setEnviando(true);
         try {
             const respuesta = esEdicion ? await gruposApi.actualizar(Number(id), datos) : await gruposApi.crear(datos);
-            const destino = respuesta.data.cohorte_id ? `/cohortes/${respuesta.data.cohorte_id}` : volverA;
-            navegar(destino, { state: { mensaje: respuesta.mensaje } });
+            const destino = volverACohorte ? `/cohortes/${volverACohorte}` : `/grupos/${respuesta.data.id}`;
+            navegar(destino, { state: { exito: respuesta.mensaje } });
         } catch (e) {
             const delServidor = erroresDeCampo(e);
             setErrores(delServidor);
             if (!hayErrores(delServidor)) {
-                setErrorGeneral(mensajeDeError(e));
+                setErrorGeneral(mensajeDeRegla(e));
             }
-        } finally {
             setEnviando(false);
         }
     };
@@ -138,113 +147,39 @@ export function GrupoFormPage() {
         return <Alerta tipo="peligro">{errorGeneral ?? 'No encontramos el grupo.'}</Alerta>;
     }
 
-    const titulo = grupo ? `Editar ${grupo.nombre}` : 'Nuevo grupo';
+    const cancelarA = grupo ? (volverACohorte ? `/cohortes/${volverACohorte}` : `/grupos/${grupo.id}`) : '/grupos';
 
     return (
-        <>
-            <EncabezadoPagina
-                titulo={titulo}
-                descripcion={esEdicion ? 'El módulo y la versión identifican al grupo y no cambian.' : 'El grupo nace planificado; la versión se calcula sola.'}
-                acciones={
-                    <Link to={volverA} className="rounded-tema border border-borde bg-superficie-2 px-4 py-2 font-semibold text-texto hover:bg-borde/60">
-                        Volver
-                    </Link>
-                }
-            />
+        <div className="row justify-content-center">
+            <div className="col-xl-9">
+                <div className="card shadow-sm">
+                    {grupo ? (
+                        <div className="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 className="mb-0">Editar {grupo.nombre}</h5>
+                            <InsigniaEstado color={grupo.estado_color} etiqueta={grupo.estado_etiqueta} />
+                        </div>
+                    ) : (
+                        <div className="card-header bg-white">
+                            <h5 className="mb-0">Nuevo grupo</h5>
+                        </div>
+                    )}
+                    <div className="card-body">
+                        {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
-            {errorOpciones && <Alerta tipo="peligro">{errorOpciones}</Alerta>}
-            {grupo && !grupo.editable && <Alerta tipo="aviso">El grupo está {grupo.estado_etiqueta}: ya no se puede editar.</Alerta>}
-
-            <form onSubmit={alEnviar} noValidate className="mt-4 space-y-6">
-                {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
-
-                <Tarjeta titulo="Datos del grupo" acciones={grupo && <InsigniaEstado estado={grupo.estado} etiqueta={grupo.estado_etiqueta} />}>
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {esEdicion ? (
-                            <Campo etiqueta="Módulo" value={grupo?.modulo ? `${grupo.modulo.codigo} — ${grupo.modulo.nombre}` : ''} disabled readOnly />
-                        ) : (
-                            <Selector
-                                etiqueta="Módulo"
-                                required
-                                vacio="Elige un módulo"
-                                opciones={(opciones?.modulos ?? []).map((m) => ({ valor: m.id, texto: `${m.codigo} — ${m.nombre}` }))}
-                                value={datos.modulo_id}
-                                error={errores.modulo_id}
-                                onChange={(e) => cambiar({ modulo_id: e.target.value })}
-                            />
-                        )}
-                        <Selector
-                            etiqueta="Cohorte"
-                            vacio="Ninguna (módulo suelto)"
-                            opciones={(opciones?.cohortes ?? []).map((c) => ({ valor: c.id, texto: c.nombre }))}
-                            value={datos.cohorte_id}
-                            error={errores.cohorte_id}
-                            onChange={(e) => cambiar({ cohorte_id: e.target.value })}
-                        />
-                        <Selector
-                            etiqueta="Docente"
-                            vacio="Sin docente por ahora"
-                            opciones={(opciones?.docentes ?? []).map((d) => ({ valor: d.id, texto: d.nombre_completo }))}
-                            value={datos.docente_id}
-                            error={errores.docente_id}
-                            onChange={(e) => cambiar({ docente_id: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Enlace de Meet"
-                            type="url"
-                            placeholder="https://meet.google.com/abc-defg-hij"
-                            value={datos.enlace_meet}
-                            error={errores.enlace_meet}
-                            onChange={(e) => cambiar({ enlace_meet: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Fecha de inicio"
-                            type="date"
-                            required
-                            value={datos.fecha_inicio}
-                            error={errores.fecha_inicio}
-                            onChange={(e) => cambiar({ fecha_inicio: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Fecha de fin"
-                            type="date"
-                            required
-                            value={datos.fecha_fin}
-                            error={errores.fecha_fin}
-                            onChange={(e) => cambiar({ fecha_fin: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Cupo mínimo"
-                            type="number"
-                            min={1}
-                            required
-                            value={datos.cupo_minimo}
-                            error={errores.cupo_minimo}
-                            onChange={(e) => cambiar({ cupo_minimo: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Cupo máximo"
-                            type="number"
-                            min={1}
-                            ayuda="Déjalo vacío si no hay tope."
-                            value={datos.cupo_maximo}
-                            error={errores.cupo_maximo}
-                            onChange={(e) => cambiar({ cupo_maximo: e.target.value })}
-                        />
+                        <form onSubmit={alEnviar} noValidate>
+                            <CamposGrupo datos={datos} alCambiar={cambiar} grupo={grupo} opciones={opciones} errores={errores} />
+                            <div className="d-flex gap-2">
+                                <button type="submit" className="btn btn-unexo" disabled={enviando}>
+                                    {grupo ? 'Guardar cambios' : 'Crear grupo'}
+                                </button>
+                                <Link to={cancelarA} className="btn btn-outline-secondary">
+                                    Cancelar
+                                </Link>
+                            </div>
+                        </form>
                     </div>
-                </Tarjeta>
-
-                <Tarjeta>
-                    <EditorHorarios filas={datos.horarios} dias={opciones?.dias ?? []} errores={errores} alCambiar={(horarios) => cambiar({ horarios })} />
-                    <p className="mt-3 text-sm text-texto-suave">Si el docente ya dicta otro grupo en el mismo día y horario dentro de esas fechas, el sistema lo avisará.</p>
-                </Tarjeta>
-
-                <div className="flex justify-end">
-                    <Boton type="submit" cargando={enviando} disabled={Boolean(grupo && !grupo.editable)}>
-                        {esEdicion ? 'Guardar cambios' : 'Crear grupo'}
-                    </Boton>
                 </div>
-            </form>
-        </>
+            </div>
+        </div>
     );
 }

@@ -15,8 +15,8 @@ export function AdministrarPagosPage() {
             <Pestanas
                 etiqueta="Secciones de administración de pagos"
                 pestanas={[
-                    { id: 'transacciones', texto: 'Transacciones' },
-                    { id: 'planes', texto: 'Planes de pago' },
+                    { id: 'transacciones', texto: 'Transacciones', icono: 'bi-receipt' },
+                    { id: 'planes', texto: 'Planes de pago', icono: 'bi-calendar-check' },
                 ]}
                 activa={activa}
                 alCambiar={setActiva}

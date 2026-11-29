@@ -1,226 +1,228 @@
-import { useState, type FormEvent } from 'react';
-import { Alerta, Boton, Campo, Cargando, Insignia, Modal, Paginacion, Selector, Tabla, type Columna } from '@/components';
+import type { FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Alerta, Cargando, Paginacion } from '@/components';
 import { mensajeDeError } from '@/lib/errores';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 import { rolesApi, usuariosApi } from '@/usuarios/api';
-import { ModalUsuario } from '@/usuarios/components/ModalUsuario';
+import { iniciales, mayusculaInicial } from '@/usuarios/formato';
 import type { FiltrosUsuarios, UsuarioAdmin } from '@/usuarios/tipos';
 
-type Accion = { tipo: 'estado' | 'password'; usuario: UsuarioAdmin };
-
-const FILTROS_INICIALES: FiltrosUsuarios = { buscar: '', rol: '', estado: '', page: 1 };
-
+/** Replica resources/views/usuarios/index.blade.php: filtros en la URL (?buscar=&rol=&estado=&page=). */
 export function UsuariosPage() {
-    const [filtros, setFiltros] = useState<FiltrosUsuarios>(FILTROS_INICIALES);
-    const [busqueda, setBusqueda] = useState('');
-    const [modalAbierto, setModalAbierto] = useState(false);
-    const [editando, setEditando] = useState<UsuarioAdmin | null>(null);
-    const [accion, setAccion] = useState<Accion | null>(null);
-    const [procesando, setProcesando] = useState(false);
-    const [aviso, setAviso] = useState<{ tipo: 'exito' | 'peligro'; texto: string } | null>(null);
-    const [passwordTemporal, setPasswordTemporal] = useState<{ usuario: string; clave: string } | null>(null);
+    const [parametros, setParametros] = useSearchParams();
+    const navegar = useNavigate();
+    const ubicacion = useLocation();
 
-    const { datos, cargando, error, recargar } = useConsulta(() => usuariosApi.listar(filtros), [filtros]);
+    const filtros: FiltrosUsuarios = {
+        buscar: parametros.get('buscar') ?? '',
+        rol: parametros.get('rol') ?? '',
+        estado: parametros.get('estado') ?? '',
+        page: parametros.get('page') ?? '',
+    };
+    const hayFiltros = filtros.buscar !== '' || filtros.rol !== '' || filtros.estado !== '';
+
+    const { datos, cargando, error, recargar } = useConsulta(() => usuariosApi.listar(filtros), [parametros.toString()]);
     const { datos: roles } = useConsulta(() => rolesApi.opciones(), []);
 
-    const alBuscar = (evento: FormEvent) => {
+    const alFiltrar = (evento: FormEvent<HTMLFormElement>) => {
         evento.preventDefault();
-        setFiltros((previo) => ({ ...previo, buscar: busqueda.trim(), page: 1 }));
+        const formulario = new FormData(evento.currentTarget);
+        const nuevos = new URLSearchParams();
+        for (const campo of ['buscar', 'rol', 'estado']) {
+            const valor = String(formulario.get(campo) ?? '').trim();
+            if (valor !== '') {
+                nuevos.set(campo, valor);
+            }
+        }
+        setParametros(nuevos);
     };
 
-    const abrirFormulario = (usuario: UsuarioAdmin | null) => {
-        setEditando(usuario);
-        setModalAbierto(true);
+    const cambiarPagina = (pagina: number) => {
+        const nuevos = new URLSearchParams(parametros);
+        nuevos.set('page', String(pagina));
+        setParametros(nuevos);
     };
 
-    const alGuardar = (mensaje: string) => {
-        setModalAbierto(false);
-        setAviso({ tipo: 'exito', texto: mensaje });
+    /** Como el redirect()->back()->with('exito') del original: misma URL, con mensaje. */
+    const volverConMensaje = (estado: { exito?: string; error?: string }) => {
+        navegar(`${ubicacion.pathname}${ubicacion.search}`, { replace: true, state: estado });
         recargar();
     };
 
-    const confirmarAccion = async () => {
-        if (!accion) {
+    const desactivar = async (usuario: UsuarioAdmin) => {
+        if (!window.confirm(`Desactivar a ${usuario.nombre_completo}?`)) {
             return;
         }
-        setProcesando(true);
         try {
-            if (accion.tipo === 'estado') {
-                const respuesta = await usuariosApi.cambiarEstado(accion.usuario.id, !accion.usuario.activo);
-                setAviso({ tipo: 'exito', texto: respuesta.message });
-            } else {
-                const respuesta = await usuariosApi.restablecerPassword(accion.usuario.id);
-                setPasswordTemporal({ usuario: accion.usuario.nombre_completo, clave: respuesta.password_temporal });
-                setAviso(null);
-            }
-            recargar();
+            const respuesta = await usuariosApi.cambiarEstado(usuario.id, false);
+            volverConMensaje({ exito: respuesta.message });
         } catch (e) {
-            setAviso({ tipo: 'peligro', texto: mensajeDeError(e) });
-        } finally {
-            setProcesando(false);
-            setAccion(null);
+            volverConMensaje({ error: mensajeDeError(e) });
         }
     };
 
-    const columnas: Columna<UsuarioAdmin>[] = [
-        {
-            titulo: 'Nombre completo',
-            celda: (u) => (
-                <div>
-                    <p className="font-semibold text-texto">{u.nombre_completo}</p>
-                    <p className="text-xs text-texto-suave">{u.email}</p>
-                </div>
-            ),
-        },
-        { titulo: 'Documento', celda: (u) => u.documento },
-        { titulo: 'Teléfono', celda: (u) => u.telefono ?? '—' },
-        {
-            titulo: 'Rol',
-            celda: (u) => (
-                u.rol ? <Insignia tono="primario">{u.rol.nombre}</Insignia> : <span className="text-texto-suave">Sin rol</span>
-            ),
-        },
-        {
-            titulo: 'Estado',
-            celda: (u) => (
-                <div className="flex flex-wrap gap-1">
-                    <Insignia tono={u.activo ? 'exito' : 'peligro'}>{u.activo ? 'Activo' : 'Inactivo'}</Insignia>
-                    {u.debe_cambiar_password && <Insignia tono="aviso">Clave temporal</Insignia>}
-                </div>
-            ),
-        },
-        {
-            titulo: 'Acciones',
-            className: 'text-right',
-            celda: (u) => (
-                <div className="flex flex-wrap justify-end gap-1">
-                    <Boton variante="secundario" className="px-3 py-1 text-sm" onClick={() => abrirFormulario(u)} aria-label={`Editar a ${u.nombre_completo}`}>
-                        Editar
-                    </Boton>
-                    <Boton
-                        variante="fantasma"
-                        className="px-3 py-1 text-sm"
-                        onClick={() => setAccion({ tipo: 'password', usuario: u })}
-                        aria-label={`Restablecer la contraseña de ${u.nombre_completo}`}
-                    >
-                        Restablecer clave
-                    </Boton>
-                    <Boton
-                        variante={u.activo ? 'peligro' : 'primario'}
-                        className="px-3 py-1 text-sm"
-                        onClick={() => setAccion({ tipo: 'estado', usuario: u })}
-                        aria-label={`${u.activo ? 'Desactivar' : 'Activar'} a ${u.nombre_completo}`}
-                    >
-                        {u.activo ? 'Desactivar' : 'Activar'}
-                    </Boton>
-                </div>
-            ),
-        },
-    ];
+    const activar = async (usuario: UsuarioAdmin) => {
+        try {
+            const respuesta = await usuariosApi.cambiarEstado(usuario.id, true);
+            volverConMensaje({ exito: respuesta.message });
+        } catch (e) {
+            volverConMensaje({ error: mensajeDeError(e) });
+        }
+    };
 
     return (
         <>
-            <EncabezadoPagina
-                titulo="Usuarios"
-                descripcion="Cuentas del sistema, su rol y su estado de acceso."
-                acciones={<Boton onClick={() => abrirFormulario(null)}>Nuevo usuario</Boton>}
-            />
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 className="mb-0">Usuarios</h2>
+                    <small className="text-secondary">{datos?.meta.total ?? 0} usuario(s)</small>
+                </div>
+                <Link to="/usuarios/nuevo" className="btn btn-primary">
+                    <i className="bi bi-plus-lg me-1"></i>Nuevo usuario
+                </Link>
+            </div>
 
-            <form onSubmit={alBuscar} role="search" aria-label="Filtrar usuarios" className="mb-4 grid gap-3 rounded-tema border border-borde bg-superficie p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
-                <Campo
-                    etiqueta="Buscar"
-                    type="search"
-                    placeholder="Nombre, documento o correo"
-                    value={busqueda}
-                    maxLength={100}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                />
-                <Selector
-                    etiqueta="Rol"
-                    vacio="Todos"
-                    opciones={(roles ?? []).map((rol) => ({ valor: rol.id, texto: rol.etiqueta }))}
-                    value={filtros.rol}
-                    onChange={(e) => setFiltros({ ...filtros, rol: e.target.value, page: 1 })}
-                />
-                <Selector
-                    etiqueta="Estado"
-                    vacio="Todos"
-                    opciones={[
-                        { valor: '1', texto: 'Activos' },
-                        { valor: '0', texto: 'Inactivos' },
-                    ]}
-                    value={filtros.estado}
-                    onChange={(e) => setFiltros({ ...filtros, estado: e.target.value as FiltrosUsuarios['estado'], page: 1 })}
-                />
-                <div className="flex gap-2">
-                    <Boton type="submit">Buscar</Boton>
-                    <Boton
-                        type="button"
-                        variante="secundario"
-                        onClick={() => {
-                            setBusqueda('');
-                            setFiltros(FILTROS_INICIALES);
-                        }}
-                    >
-                        Limpiar
-                    </Boton>
+            <form key={parametros.toString()} onSubmit={alFiltrar} className="card card-body mb-3">
+                <div className="row g-2">
+                    <div className="col-md-5">
+                        <input
+                            type="text"
+                            name="buscar"
+                            className="form-control"
+                            placeholder="Nombre, apellidos, documento o correo..."
+                            defaultValue={filtros.buscar}
+                            maxLength={100}
+                            aria-label="Buscar"
+                        />
+                    </div>
+                    <div className="col-md-3">
+                        <select name="rol" className="form-select" defaultValue={filtros.rol} aria-label="Rol">
+                            <option value="">-- Todos los roles --</option>
+                            {(roles ?? []).map((rol) => (
+                                <option key={rol.id} value={rol.id}>
+                                    {mayusculaInicial(rol.nombre)}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="col-md-2">
+                        <select name="estado" className="form-select" defaultValue={filtros.estado} aria-label="Estado">
+                            <option value="">-- Todos --</option>
+                            <option value="1">Activos</option>
+                            <option value="0">Inactivos</option>
+                        </select>
+                    </div>
+                    <div className="col-md-2 d-flex gap-2">
+                        <button className="btn btn-secondary flex-grow-1" type="submit">
+                            Filtrar
+                        </button>
+                        {hayFiltros && (
+                            <Link to="/usuarios" className="btn btn-outline-danger">
+                                X
+                            </Link>
+                        )}
+                    </div>
                 </div>
             </form>
 
-            <div className="mb-4 space-y-3" aria-live="polite">
-                {aviso && <Alerta tipo={aviso.tipo}>{aviso.texto}</Alerta>}
-                {passwordTemporal && (
-                    <Alerta tipo="aviso">
-                        Contraseña temporal de <strong>{passwordTemporal.usuario}</strong>:{' '}
-                        <code className="rounded-tema bg-superficie px-2 py-0.5 font-mono text-texto">{passwordTemporal.clave}</code>. Comunícasela: solo se muestra esta
-                        vez y deberá cambiarla al ingresar.
-                    </Alerta>
-                )}
-                {error && <Alerta tipo="peligro">{error}</Alerta>}
-            </div>
+            {error && <Alerta tipo="peligro">{error}</Alerta>}
 
-            {cargando && !datos && <Cargando />}
-            {datos && (
-                <div aria-busy={cargando}>
-                    <Tabla columnas={columnas} filas={datos.data} clave={(u) => u.id} vacio="No hay usuarios que coincidan con los filtros." />
-                    <Paginacion meta={datos.meta} alCambiar={(page) => setFiltros({ ...filtros, page })} />
+            {cargando && !datos ? (
+                <Cargando />
+            ) : (
+                <div className="card shadow-sm" aria-busy={cargando}>
+                    <div className="table-responsive">
+                        <table className="table table-hover align-middle mb-0">
+                            <thead className="table-light">
+                                <tr>
+                                    <th style={{ width: '60px' }}>#</th>
+                                    <th>Nombre completo</th>
+                                    <th>Documento</th>
+                                    <th>Correo</th>
+                                    <th>Teléfono</th>
+                                    <th>Roles</th>
+                                    <th>Estado</th>
+                                    <th className="text-end" style={{ width: '120px' }}>
+                                        Acciones
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(datos?.data ?? []).map((usuario) => (
+                                    <tr key={usuario.id} className={usuario.activo ? '' : 'table-secondary'}>
+                                        <td className="text-secondary">{usuario.id}</td>
+                                        <td>
+                                            <Link to={`/usuarios/${usuario.id}`} className="d-inline-flex align-items-center gap-2">
+                                                <span className="avatar" style={{ width: '30px', height: '30px', fontSize: '.7rem' }}>
+                                                    {iniciales(usuario.nombre, usuario.apellidos)}
+                                                </span>
+                                                {usuario.nombre_completo}
+                                            </Link>
+                                        </td>
+                                        <td>{usuario.documento}</td>
+                                        <td className="small">
+                                            {usuario.email}
+                                            {usuario.correo_institucional && (
+                                                <>
+                                                    <br />
+                                                    <span className="text-secondary">{usuario.correo_institucional}</span>
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>{usuario.telefono}</td>
+                                        <td>
+                                            {usuario.rol ? (
+                                                <span className="badge text-bg-light border">{mayusculaInicial(usuario.rol.nombre)}</span>
+                                            ) : (
+                                                <span className="text-secondary small">--</span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {usuario.activo ? (
+                                                <span className="badge text-bg-success">Activo</span>
+                                            ) : (
+                                                <span className="badge text-bg-secondary">Inactivo</span>
+                                            )}
+                                        </td>
+                                        <td className="text-end">
+                                            <div className="acciones">
+                                                <Link to={`/usuarios/${usuario.id}`} className="btn-accion" title="Ver perfil">
+                                                    <i className="bi bi-eye"></i>
+                                                    <span className="visually-hidden">Ver</span>
+                                                </Link>
+                                                <Link to={`/usuarios/${usuario.id}/editar`} className="btn-accion" title="Editar">
+                                                    <i className="bi bi-gear"></i>
+                                                    <span className="visually-hidden">Editar</span>
+                                                </Link>
+                                                {usuario.activo ? (
+                                                    <button type="button" className="btn-accion peligro" title="Desactivar" onClick={() => desactivar(usuario)}>
+                                                        <i className="bi bi-person-slash"></i>
+                                                        <span className="visually-hidden">Desactivar</span>
+                                                    </button>
+                                                ) : (
+                                                    <button type="button" className="btn-accion exito" title="Activar" onClick={() => activar(usuario)}>
+                                                        <i className="bi bi-person-check"></i>
+                                                        <span className="visually-hidden">Activar</span>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {datos && datos.data.length === 0 && (
+                                    <tr>
+                                        <td colSpan={8} className="text-center text-secondary py-4">
+                                            No hay usuarios que coincidan con el filtro.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
-            <ModalUsuario abierto={modalAbierto} usuario={editando} roles={roles ?? []} alCerrar={() => setModalAbierto(false)} alGuardar={alGuardar} />
-
-            <Modal
-                abierto={accion !== null}
-                titulo={accion?.tipo === 'password' ? 'Restablecer contraseña' : accion?.usuario.activo ? 'Desactivar usuario' : 'Activar usuario'}
-                alCerrar={() => setAccion(null)}
-                pie={
-                    <>
-                        <Boton variante="secundario" onClick={() => setAccion(null)}>
-                            Cancelar
-                        </Boton>
-                        <Boton variante={accion?.tipo === 'estado' && accion.usuario.activo ? 'peligro' : 'primario'} cargando={procesando} onClick={confirmarAccion}>
-                            Confirmar
-                        </Boton>
-                    </>
-                }
-            >
-                {accion?.tipo === 'password' && (
-                    <p>
-                        Se generará una contraseña temporal para <strong>{accion.usuario.nombre_completo}</strong> y deberá cambiarla en su próximo ingreso.
-                    </p>
-                )}
-                {accion?.tipo === 'estado' && accion.usuario.activo && (
-                    <p>
-                        <strong>{accion.usuario.nombre_completo}</strong> no podrá iniciar sesión y se cerrarán sus sesiones abiertas. Su historial se conserva.
-                    </p>
-                )}
-                {accion?.tipo === 'estado' && !accion.usuario.activo && (
-                    <p>
-                        <strong>{accion.usuario.nombre_completo}</strong> podrá volver a iniciar sesión.
-                    </p>
-                )}
-            </Modal>
+            {datos && <Paginacion meta={datos.meta} alCambiar={cambiarPagina} />}
         </>
     );
 }

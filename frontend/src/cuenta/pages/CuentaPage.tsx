@@ -1,11 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/hooks/useAuth';
-import { Alerta, Boton, Campo, Cargando, Tarjeta } from '@/components';
+import { Alerta, Cargando } from '@/components';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
-import { formatearFecha } from '@/lib/formato';
 import { hayErrores, reglas, validar, type Errores } from '@/lib/validacion';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 import { cuentaApi } from '@/cuenta/api';
 
@@ -13,33 +11,25 @@ interface FormularioTelefono extends Record<string, string> {
     telefono: string;
 }
 
-/** "Mi cuenta": datos oficiales (solo lectura) y edicion del telefono. */
+/** "Mi perfil": mismo diseno que perfil/show.blade.php. Solo se edita el telefono. */
 export function CuentaPage() {
     const { refrescar } = useAuth();
+    const navegar = useNavigate();
     const { datos: cuenta, cargando, error, recargar } = useConsulta(() => cuentaApi.ver(), []);
-    const [editando, setEditando] = useState(false);
     const [formulario, setFormulario] = useState<FormularioTelefono>({ telefono: '' });
     const [errores, setErrores] = useState<Errores<FormularioTelefono>>({});
     const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-    const [exito, setExito] = useState<string | null>(null);
     const [guardando, setGuardando] = useState(false);
 
-    const empezarEdicion = () => {
+    useEffect(() => {
         setFormulario({ telefono: cuenta?.telefono ?? '' });
-        setErrores({});
-        setErrorGeneral(null);
-        setExito(null);
-        setEditando(true);
-    };
+    }, [cuenta]);
 
     const guardar = async (evento: FormEvent) => {
         evento.preventDefault();
         setErrorGeneral(null);
 
         const encontrados = validar(formulario, { telefono: [reglas.requerido('El teléfono'), reglas.maximo('El teléfono', 30)] });
-        if (!encontrados.telefono && !/^[0-9+()\-\s]+$/.test(formulario.telefono.trim())) {
-            encontrados.telefono = 'El teléfono solo admite números, espacios y los signos + - ( ).';
-        }
         setErrores(encontrados);
         if (hayErrores(encontrados)) {
             return;
@@ -48,10 +38,9 @@ export function CuentaPage() {
         setGuardando(true);
         try {
             await cuentaApi.actualizarTelefono(formulario.telefono.trim());
-            setEditando(false);
-            setExito('Teléfono actualizado.');
             recargar();
             await refrescar();
+            navegar('/perfil', { replace: true, state: { exito: 'Teléfono actualizado.' } });
         } catch (e) {
             const delServidor = erroresDeCampo(e);
             setErrores(delServidor);
@@ -68,92 +57,96 @@ export function CuentaPage() {
     }
 
     if (error || !cuenta) {
-        return <Alerta tipo="peligro">{error ?? 'No se pudo cargar tu cuenta.'}</Alerta>;
+        return <Alerta tipo="peligro">{error ?? 'No se pudo cargar tu perfil.'}</Alerta>;
     }
 
-    const filas: [string, string][] = [
-        ['Nombre', cuenta.nombre_completo],
-        ['Documento', cuenta.documento ?? '—'],
-        ['Correo', cuenta.email],
-        ['Correo institucional', cuenta.correo_institucional ?? '—'],
-        ['Rol', cuenta.rol ?? 'Sin rol'],
-        ['Cuenta creada', cuenta.creado ? formatearFecha(cuenta.creado.slice(0, 10)) : '—'],
-    ];
-
     return (
-        <>
-            <EncabezadoPagina titulo="Mi cuenta" descripcion="Tus datos personales y de acceso." />
+        <div className="row justify-content-center">
+            <div className="col-lg-8">
+                <div className="encabezado-pagina">
+                    <div>
+                        <div className="antetitulo">Mi cuenta</div>
+                        <h2 className="text-unexo mb-0">Mi perfil</h2>
+                    </div>
+                </div>
 
-            <div className="grid max-w-4xl gap-4 lg:grid-cols-[2fr_1fr]">
-                <Tarjeta titulo="Datos personales">
-                    {exito && (
-                        <div className="mb-4">
-                            <Alerta tipo="exito">{exito}</Alerta>
+                <div className="card shadow-sm mb-3">
+                    <div className="card-header bg-white fw-semibold">Datos oficiales</div>
+                    <div className="card-body">
+                        <div className="alert alert-secondary small mb-3">
+                            Estos datos salen en los certificados, así que solo el administrador puede modificarlos. Si algo está mal, avísale.
                         </div>
-                    )}
+                        <dl className="row mb-0">
+                            <dt className="col-sm-4 text-secondary">Nombres</dt>
+                            <dd className="col-sm-8">{cuenta.nombre}</dd>
 
-                    <dl className="divide-y divide-borde">
-                        {filas.map(([etiqueta, valor]) => (
-                            <div key={etiqueta} className="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4">
-                                <dt className="text-texto-suave">{etiqueta}</dt>
-                                <dd className="font-medium break-words sm:col-span-2">{valor}</dd>
-                            </div>
-                        ))}
+                            <dt className="col-sm-4 text-secondary">Apellidos</dt>
+                            <dd className="col-sm-8">{cuenta.apellidos}</dd>
 
-                        <div className="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4">
-                            <dt className="text-texto-suave">Teléfono</dt>
-                            <dd className="sm:col-span-2">
-                                {editando ? (
-                                    <form onSubmit={guardar} noValidate className="space-y-3">
-                                        {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
-                                        <Campo
-                                            etiqueta="Nuevo teléfono"
-                                            type="tel"
-                                            inputMode="tel"
-                                            autoComplete="tel"
-                                            required
-                                            maxLength={30}
-                                            value={formulario.telefono}
-                                            error={errores.telefono}
-                                            onChange={(e) => setFormulario({ telefono: e.target.value })}
-                                            autoFocus
-                                        />
-                                        <div className="flex flex-wrap gap-2">
-                                            <Boton type="submit" cargando={guardando}>
-                                                Guardar
-                                            </Boton>
-                                            <Boton type="button" variante="secundario" onClick={() => setEditando(false)} disabled={guardando}>
-                                                Cancelar
-                                            </Boton>
-                                        </div>
-                                    </form>
-                                ) : (
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="font-medium">{cuenta.telefono ?? '—'}</span>
-                                        <Boton variante="secundario" onClick={empezarEdicion}>
-                                            Editar teléfono
-                                        </Boton>
+                            <dt className="col-sm-4 text-secondary">Documento</dt>
+                            <dd className="col-sm-8">{cuenta.documento}</dd>
+
+                            <dt className="col-sm-4 text-secondary">Correo institucional</dt>
+                            <dd className="col-sm-8">{cuenta.correo_institucional ?? '--'}</dd>
+
+                            <dt className="col-sm-4 text-secondary">Correo personal</dt>
+                            <dd className="col-sm-8">{cuenta.email}</dd>
+
+                            <dt className="col-sm-4 text-secondary">Roles</dt>
+                            <dd className="col-sm-8">
+                                {cuenta.rol && <span className="badge text-bg-primary">{cuenta.rol.charAt(0).toUpperCase() + cuenta.rol.slice(1)}</span>}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <div className="card shadow-sm mb-3">
+                    <div className="card-header bg-white fw-semibold">Lo que sí puedes editar</div>
+                    <div className="card-body">
+                        {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
+                        <form onSubmit={guardar} noValidate className="row g-2 align-items-end">
+                            <div className="col-md-8">
+                                <label htmlFor="telefono" className="form-label">
+                                    Teléfono
+                                </label>
+                                <input
+                                    type="text"
+                                    name="telefono"
+                                    id="telefono"
+                                    required
+                                    maxLength={30}
+                                    autoComplete="tel"
+                                    value={formulario.telefono}
+                                    onChange={(e) => setFormulario({ telefono: e.target.value })}
+                                    aria-invalid={Boolean(errores.telefono)}
+                                    aria-describedby={errores.telefono ? 'telefono-error' : undefined}
+                                    className={`form-control ${errores.telefono ? 'is-invalid' : ''}`}
+                                />
+                                {errores.telefono && (
+                                    <div id="telefono-error" className="invalid-feedback">
+                                        {errores.telefono}
                                     </div>
                                 )}
-                            </dd>
-                        </div>
-                    </dl>
+                            </div>
+                            <div className="col-md-4">
+                                <button type="submit" className="btn btn-unexo w-100" disabled={guardando}>
+                                    {guardando && <span className="spinner-border spinner-border-sm me-2" aria-hidden />}
+                                    Guardar teléfono
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
 
-                    <p className="mt-4 text-sm text-texto-suave">
-                        Tu nombre, documento y correo son datos oficiales: si alguno es incorrecto, pide al administrador que lo corrija.
-                    </p>
-                </Tarjeta>
-
-                <Tarjeta titulo="Seguridad">
-                    <p className="mb-4 text-sm text-texto-suave">Cambia tu contraseña periódicamente y no la compartas con nadie.</p>
-                    <Link
-                        to="/cuenta/password"
-                        className="inline-flex items-center justify-center rounded-tema bg-primario px-4 py-2 font-semibold text-primario-texto hover:opacity-90"
-                    >
-                        Cambiar contraseña
-                    </Link>
-                </Tarjeta>
+                <div className="card shadow-sm">
+                    <div className="card-body d-flex justify-content-between align-items-center">
+                        <span>Contraseña</span>
+                        <Link to="/password/cambio" className="btn btn-outline-primary btn-sm">
+                            Cambiar contraseña
+                        </Link>
+                    </div>
+                </div>
             </div>
-        </>
+        </div>
     );
 }

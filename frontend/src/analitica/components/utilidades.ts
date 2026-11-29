@@ -1,22 +1,28 @@
 /**
  * Utilidades compartidas por los graficos SVG propios de la feature.
- * Los colores SIEMPRE salen de las variables CSS del tema, asi respetan
- * modo noche, alto contraste y el segmento (ninos / jovenes / adultos).
+ * Los colores SIEMPRE salen de las variables CSS de UNEXO (public/css/unexo.css),
+ * asi respetan el tema (adultos / jovenes / ninos), el modo noche y el alto contraste.
  */
 export const COLORES = {
-    primario: 'var(--primario)',
-    acento: 'var(--acento)',
-    exito: 'var(--exito)',
-    peligro: 'var(--peligro)',
-    aviso: 'var(--aviso)',
-    suave: 'var(--texto-suave)',
-    borde: 'var(--borde)',
+    azul: 'var(--azul)',
+    turquesa: 'var(--turquesa)',
+    turquesaTexto: 'var(--turquesa-texto)',
+    rojo: 'var(--rojo)',
+    navy: 'var(--navy)',
+    navyClaro: 'var(--navy-3)',
+    enlace: 'var(--enlace)',
+    suave: 'var(--texto-2)',
+    borde: 'var(--linea)',
+    bordeFuerte: 'var(--linea-2)',
     texto: 'var(--texto)',
-    superficie: 'var(--superficie)',
+    superficie: 'var(--superficie, #fff)',
 } as const;
 
-/** Orden fijo de colores para categorias (nunca se recicla segun el ranking). */
-export const ORDEN_CATEGORICO = [COLORES.primario, COLORES.acento, COLORES.exito, COLORES.aviso, COLORES.peligro, COLORES.suave];
+/**
+ * Orden fijo de colores para categorias (nunca se recicla segun el ranking):
+ * los colores del logo, del mas fuerte al mas neutro.
+ */
+export const ORDEN_CATEGORICO = [COLORES.azul, COLORES.turquesa, COLORES.rojo, COLORES.navyClaro, COLORES.enlace, COLORES.suave];
 
 const numero = new Intl.NumberFormat('es-BO');
 const compacto = new Intl.NumberFormat('es-BO', { notation: 'compact', maximumFractionDigits: 1 });

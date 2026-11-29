@@ -91,6 +91,7 @@ class GestionMatriculaController extends Controller
             'grupos_abiertos' => $abiertos->map(fn (Grupo $grupo) => [
                 'id' => $grupo->id,
                 'nombre' => $grupo->nombre_completo,
+                'modulo' => $grupo->modulo->nombre,
                 'cohorte' => $grupo->cohorte?->nombre,
                 'estado_etiqueta' => $grupo->estado->etiqueta(),
                 'fecha_inicio' => $grupo->fecha_inicio?->toDateString(),
@@ -108,6 +109,9 @@ class GestionMatriculaController extends Controller
                     'nombre' => $cohorte->nombre,
                     'programa' => $cohorte->programa->nombre,
                     'fecha_inicio' => $cohorte->fecha_inicio?->toDateString(),
+                    'cantidad_grupos' => $cohorte->grupos->count(),
+                    // RN 2.9: requisitos de cada modulo, solo informativos.
+                    'requisitos' => $cohorte->grupos->mapWithKeys(fn (Grupo $grupo) => [$grupo->modulo->nombre => $grupo->modulo->requisitos]),
                     'modulos' => $cohorte->grupos
                         ->reject(fn (Grupo $grupo) => in_array($grupo->estado, EstadoGrupo::cerrados(), true))
                         ->map(fn (Grupo $grupo) => $grupo->modulo->nombre)
@@ -160,6 +164,33 @@ class GestionMatriculaController extends Controller
     }
 
     /**
+     * GET /api/v1/matriculas/persona?documento= - Paso 2 de la inscripcion:
+     * la persona con ese documento exacto, o null si hay que crearla.
+     */
+    public function persona(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'documento' => ['required', 'string', 'max:30'],
+        ], [
+            'documento.required' => 'Escribe el documento de la persona.',
+            'documento.max' => 'El documento no puede superar los 30 caracteres.',
+        ]);
+
+        $persona = User::with('rol')->where('documento', trim($datos['documento']))->first();
+
+        return response()->json([
+            'data' => $persona ? [
+                'id' => $persona->id,
+                'nombre_completo' => $persona->nombre_completo,
+                'documento' => $persona->documento,
+                'email' => $persona->email,
+                'activo' => (bool) $persona->activo,
+                'es_estudiante' => $persona->esEstudiante(),
+            ] : null,
+        ]);
+    }
+
+    /**
      * POST /api/v1/inscripciones - Inscripcion manual a un grupo suelto o a
      * una cohorte completa (RN 4.6: todo o nada).
      */
@@ -179,6 +210,9 @@ class GestionMatriculaController extends Controller
         $mensaje = $datos['tipo'] === 'grupo'
             ? "{$usuario->nombre_completo} inscrito al módulo suelto, con acceso al Meet."
             : "{$usuario->nombre_completo} inscrito al programa completo ({$cantidad} módulos), con acceso al Meet.";
+        if ($resultado['password_temporal']) {
+            $mensaje .= " Se creó su cuenta con la contraseña temporal: {$resultado['password_temporal']}";
+        }
         $mensaje .= $resultado['correo_enviado']
             ? " Se le envió el aviso a {$usuario->email}."
             : ' No se pudo enviar el correo de aviso: revisa la configuración del correo.';

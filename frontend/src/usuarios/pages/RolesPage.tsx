@@ -1,134 +1,119 @@
-import { useState } from 'react';
-import { Alerta, Boton, Cargando, Insignia, Modal, Tabla, Tarjeta, type Columna } from '@/components';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Alerta, Cargando } from '@/components';
 import { mensajeDeError } from '@/lib/errores';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 import { rolesApi } from '@/usuarios/api';
-import { MatrizPermisos } from '@/usuarios/components/MatrizPermisos';
-import { ModalRol } from '@/usuarios/components/ModalRol';
+import { MatrizAcceso } from '@/usuarios/components/MatrizAcceso';
+import { mayusculaInicial } from '@/usuarios/formato';
 import type { Rol } from '@/usuarios/tipos';
 
+/** Replica resources/views/roles/index.blade.php y agrega debajo la matriz de acceso. */
 export function RolesPage() {
     const { datos: matriz, cargando, error, recargar } = useConsulta(() => rolesApi.matriz(), []);
-    const [modalAbierto, setModalAbierto] = useState(false);
-    const [editando, setEditando] = useState<Rol | null>(null);
-    const [aBorrar, setABorrar] = useState<Rol | null>(null);
-    const [borrando, setBorrando] = useState(false);
-    const [aviso, setAviso] = useState<{ tipo: 'exito' | 'peligro'; texto: string } | null>(null);
+    const navegar = useNavigate();
+    const ubicacion = useLocation();
 
-    const abrirFormulario = (rol: Rol | null) => {
-        setEditando(rol);
-        setModalAbierto(true);
-    };
-
-    const alGuardar = (mensaje: string) => {
-        setModalAbierto(false);
-        setAviso({ tipo: 'exito', texto: mensaje });
+    const eliminar = async (rol: Rol) => {
+        if (!window.confirm(`Eliminar el rol ${rol.nombre}?`)) {
+            return;
+        }
+        let estado: { exito?: string; error?: string };
+        try {
+            estado = { exito: (await rolesApi.eliminar(rol.id)).message };
+        } catch (e) {
+            estado = { error: mensajeDeError(e) };
+        }
+        navegar(ubicacion.pathname, { replace: true, state: estado });
         recargar();
     };
 
-    const confirmarBorrado = async () => {
-        if (!aBorrar) {
-            return;
-        }
-        setBorrando(true);
-        try {
-            const respuesta = await rolesApi.eliminar(aBorrar.id);
-            setAviso({ tipo: 'exito', texto: respuesta.message });
-            recargar();
-        } catch (e) {
-            setAviso({ tipo: 'peligro', texto: mensajeDeError(e) });
-        } finally {
-            setBorrando(false);
-            setABorrar(null);
-        }
-    };
-
-    const columnas: Columna<Rol>[] = [
-        {
-            titulo: 'Rol',
-            celda: (rol) => (
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-texto">{rol.etiqueta}</span>
-                    {rol.es_sistema && <Insignia>Sistema</Insignia>}
-                </div>
-            ),
-        },
-        { titulo: 'Descripción', celda: (rol) => rol.descripcion ?? '—' },
-        { titulo: 'Usuarios', celda: (rol) => rol.usuarios_count ?? 0 },
-        { titulo: 'Permisos', celda: (rol) => rol.permisos?.length ?? 0 },
-        {
-            titulo: 'Acciones',
-            className: 'text-right',
-            celda: (rol) => {
-                const bloqueado = rol.es_sistema || (rol.usuarios_count ?? 0) > 0;
-                return (
-                    <div className="flex justify-end gap-1">
-                        <Boton variante="secundario" className="px-3 py-1 text-sm" onClick={() => abrirFormulario(rol)} aria-label={`Editar el rol ${rol.etiqueta}`}>
-                            Editar
-                        </Boton>
-                        <Boton
-                            variante="peligro"
-                            className="px-3 py-1 text-sm"
-                            disabled={bloqueado}
-                            title={bloqueado ? 'No se puede borrar un rol del sistema o asignado a usuarios.' : undefined}
-                            onClick={() => setABorrar(rol)}
-                            aria-label={`Eliminar el rol ${rol.etiqueta}`}
-                        >
-                            Eliminar
-                        </Boton>
-                    </div>
-                );
-            },
-        },
-    ];
+    const roles = matriz?.roles ?? [];
 
     return (
         <>
-            <EncabezadoPagina
-                titulo="Roles y permisos"
-                descripcion="Roles del sistema y lo que puede hacer cada uno."
-                acciones={<Boton onClick={() => abrirFormulario(null)}>Nuevo rol</Boton>}
-            />
-
-            <div className="mb-4 space-y-3" aria-live="polite">
-                {aviso && <Alerta tipo={aviso.tipo}>{aviso.texto}</Alerta>}
-                {error && <Alerta tipo="peligro">{error}</Alerta>}
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 className="mb-0">Roles</h2>
+                    <small className="text-secondary">{roles.length} rol(es) en el sistema</small>
+                </div>
+                <Link to="/roles/nuevo" className="btn btn-primary">
+                    <i className="bi bi-plus-lg me-1"></i>Nuevo rol
+                </Link>
             </div>
 
-            {cargando && !matriz && <Cargando />}
+            {error && <Alerta tipo="peligro">{error}</Alerta>}
 
-            {matriz && (
-                <div className="space-y-6" aria-busy={cargando}>
-                    <Tarjeta titulo="Roles">
-                        <Tabla columnas={columnas} filas={matriz.roles} clave={(rol) => rol.id} vacio="No hay roles registrados." />
-                    </Tarjeta>
+            {cargando && !matriz ? (
+                <Cargando />
+            ) : (
+                <>
+                    <div className="card shadow-sm">
+                        <div className="table-responsive">
+                            <table className="table table-hover align-middle mb-0">
+                                <thead className="table-light">
+                                    <tr>
+                                        <th style={{ width: '60px' }}>#</th>
+                                        <th>Nombre</th>
+                                        <th>Descripción</th>
+                                        <th className="text-center">Usuarios</th>
+                                        <th className="text-end" style={{ width: '180px' }}>
+                                            Acciones
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {roles.map((rol) => {
+                                        const usuarios = rol.usuarios_count ?? 0;
 
-                    <MatrizPermisos matriz={matriz} />
-                </div>
+                                        return (
+                                            <tr key={rol.id}>
+                                                <td className="text-secondary">{rol.id}</td>
+                                                <td className="fw-semibold">{mayusculaInicial(rol.nombre)}</td>
+                                                <td className="text-secondary">{rol.descripcion ?? '--'}</td>
+                                                <td className="text-center">
+                                                    <span className="badge text-bg-light border">{usuarios}</span>
+                                                </td>
+                                                <td className="text-end">
+                                                    <div className="acciones">
+                                                        <Link to={`/roles/${rol.id}/editar`} className="btn-accion" title="Editar">
+                                                            <i className="bi bi-gear"></i>
+                                                            <span className="visually-hidden">Editar</span>
+                                                        </Link>
+
+                                                        {usuarios > 0 ? (
+                                                            <span className="btn-accion opacity-25" title={`Tiene ${usuarios} usuario(s) asignados`}>
+                                                                <i className="bi bi-trash"></i>
+                                                            </span>
+                                                        ) : rol.es_sistema ? (
+                                                            <span className="btn-accion opacity-25" title="Rol del sistema: no se puede eliminar">
+                                                                <i className="bi bi-trash"></i>
+                                                            </span>
+                                                        ) : (
+                                                            <button type="button" className="btn-accion peligro" title="Eliminar" onClick={() => eliminar(rol)}>
+                                                                <i className="bi bi-trash"></i>
+                                                                <span className="visually-hidden">Eliminar</span>
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    {matriz && roles.length === 0 && (
+                                        <tr>
+                                            <td colSpan={5} className="text-center text-secondary py-4">
+                                                No hay roles. Crea el primero.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {matriz && <MatrizAcceso matriz={matriz} />}
+                </>
             )}
-
-            <ModalRol abierto={modalAbierto} rol={editando} alCerrar={() => setModalAbierto(false)} alGuardar={alGuardar} />
-
-            <Modal
-                abierto={aBorrar !== null}
-                titulo="Eliminar rol"
-                alCerrar={() => setABorrar(null)}
-                pie={
-                    <>
-                        <Boton variante="secundario" onClick={() => setABorrar(null)}>
-                            Cancelar
-                        </Boton>
-                        <Boton variante="peligro" cargando={borrando} onClick={confirmarBorrado}>
-                            Eliminar
-                        </Boton>
-                    </>
-                }
-            >
-                <p>
-                    ¿Seguro que quieres eliminar el rol <strong>{aBorrar?.etiqueta}</strong>? Esta acción no se puede deshacer.
-                </p>
-            </Modal>
         </>
     );
 }

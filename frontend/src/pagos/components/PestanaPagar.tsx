@@ -26,6 +26,11 @@ const montoValido: Regla = (valor) => {
     return Number(valor.replace(',', '.')) < 1 ? 'El monto mínimo es Bs 1.' : null;
 };
 
+const modos = [
+    { valor: 'concepto', texto: 'Otro concepto', icono: 'bi-receipt' },
+    { valor: 'matricula', texto: 'Una matrícula', icono: 'bi-person-check' },
+] as const;
+
 interface Props {
     metodos: MetodoPago[] | null;
     alPagar: () => void;
@@ -51,8 +56,13 @@ export function PestanaPagar({ metodos, alPagar, irAMetodos }: Props) {
     if (metodos && metodos.length === 0) {
         return (
             <Tarjeta titulo="Realizar un pago">
-                <p className="mb-4 text-texto-suave">Para pagar primero registra un método de pago.</p>
-                <Boton onClick={irAMetodos}>Registrar método de pago</Boton>
+                <div className="text-center text-secondary py-4">
+                    <i className="bi bi-credit-card fs-2 d-block mb-2" aria-hidden />
+                    <p className="mb-3">Para pagar primero registra un método de pago.</p>
+                    <Boton icono="bi-plus-lg" onClick={irAMetodos}>
+                        Registrar método de pago
+                    </Boton>
+                </div>
             </Tarjeta>
         );
     }
@@ -108,86 +118,95 @@ export function PestanaPagar({ metodos, alPagar, irAMetodos }: Props) {
     };
 
     return (
-        <Tarjeta titulo="Realizar un pago">
-            <form onSubmit={alRevisar} noValidate className="max-w-xl space-y-4">
+        <div className="row">
+            <div className="col-lg-8 col-xxl-7">
                 {resultado && <ResultadoPago pago={resultado} />}
                 {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
-                <fieldset>
-                    <legend className="mb-2 text-sm font-semibold">¿Qué quieres pagar?</legend>
-                    <div className="flex flex-wrap gap-4">
-                        {(
-                            [
-                                ['concepto', 'Otro concepto'],
-                                ['matricula', 'Una matrícula'],
-                            ] as const
-                        ).map(([valor, texto]) => (
-                            <label key={valor} className="flex items-center gap-2">
-                                <input
-                                    type="radio"
-                                    name="modo"
-                                    value={valor}
-                                    checked={datos.modo === valor}
-                                    onChange={() => {
-                                        setDatos({ ...datos, modo: valor });
-                                        setErrores({});
-                                    }}
-                                    className="accent-primario"
-                                />
-                                {texto}
-                            </label>
-                        ))}
-                    </div>
-                </fieldset>
+                <Tarjeta titulo="Realizar un pago">
+                    <form onSubmit={alRevisar} noValidate>
+                        <fieldset className="mb-3">
+                            <legend className="form-label">¿Qué quieres pagar?</legend>
+                            <div className="d-flex flex-wrap gap-2">
+                                {modos.map((modo) => (
+                                    <div key={modo.valor}>
+                                        <input
+                                            type="radio"
+                                            className="btn-check"
+                                            name="modo-pago"
+                                            id={`modo-pago-${modo.valor}`}
+                                            autoComplete="off"
+                                            checked={datos.modo === modo.valor}
+                                            onChange={() => {
+                                                setDatos({ ...datos, modo: modo.valor });
+                                                setErrores({});
+                                            }}
+                                        />
+                                        <label className="btn btn-outline-secondary btn-sm" htmlFor={`modo-pago-${modo.valor}`}>
+                                            <i className={`bi ${modo.icono} me-1`} aria-hidden />
+                                            {modo.texto}
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+                        </fieldset>
 
-                <Selector
-                    etiqueta="Método de pago"
-                    required
-                    vacio="Elige un método"
-                    opciones={(metodos ?? []).map((m) => ({ valor: m.id, texto: m.descripcion + (m.predeterminado ? ' (predeterminado)' : '') }))}
-                    value={datos.metodo_pago_id}
-                    error={errores.metodo_pago_id}
-                    onChange={(e) => setDatos({ ...datos, metodo_pago_id: e.target.value })}
-                />
-
-                {datos.modo === 'matricula' ? (
-                    <>
                         <Selector
-                            etiqueta="Matrícula"
+                            etiqueta="Método de pago"
                             required
-                            vacio={matriculas.cargando ? 'Cargando…' : 'Elige una matrícula'}
-                            opciones={(matriculas.datos ?? []).map((m) => ({ valor: m.id, texto: `${m.modulo} · ${m.grupo} — ${formatearMoneda(m.precio)}` }))}
-                            value={datos.matricula_id}
-                            error={errores.matricula_id}
-                            onChange={(e) => setDatos({ ...datos, matricula_id: e.target.value })}
+                            vacio="-- Elige un método --"
+                            opciones={(metodos ?? []).map((m) => ({ valor: m.id, texto: m.descripcion + (m.predeterminado ? ' (predeterminado)' : '') }))}
+                            value={datos.metodo_pago_id}
+                            error={errores.metodo_pago_id}
+                            onChange={(e) => setDatos({ ...datos, metodo_pago_id: e.target.value })}
                         />
-                        {matriculas.datos?.length === 0 && <p className="text-sm text-texto-suave">No tienes matrículas pendientes de pago.</p>}
-                    </>
-                ) : (
-                    <>
-                        <Campo
-                            etiqueta="Concepto"
-                            required
-                            maxLength={150}
-                            placeholder="Certificado, material, etc."
-                            value={datos.concepto}
-                            error={errores.concepto}
-                            onChange={(e) => setDatos({ ...datos, concepto: e.target.value })}
-                        />
-                        <Campo
-                            etiqueta="Monto (Bs)"
-                            inputMode="decimal"
-                            required
-                            placeholder="150.00"
-                            value={datos.monto}
-                            error={errores.monto}
-                            onChange={(e) => setDatos({ ...datos, monto: e.target.value })}
-                        />
-                    </>
-                )}
 
-                <Boton type="submit">Continuar</Boton>
-            </form>
+                        {datos.modo === 'matricula' ? (
+                            <>
+                                <Selector
+                                    etiqueta="Matrícula"
+                                    required
+                                    vacio={matriculas.cargando ? 'Cargando…' : '-- Elige una matrícula --'}
+                                    opciones={(matriculas.datos ?? []).map((m) => ({ valor: m.id, texto: `${m.modulo} · ${m.grupo} — ${formatearMoneda(m.precio)}` }))}
+                                    value={datos.matricula_id}
+                                    error={errores.matricula_id}
+                                    onChange={(e) => setDatos({ ...datos, matricula_id: e.target.value })}
+                                />
+                                {matriculas.datos?.length === 0 && <p className="form-text mt-n2 mb-3">No tienes matrículas pendientes de pago.</p>}
+                            </>
+                        ) : (
+                            <div className="row">
+                                <Campo
+                                    className="col-md-8 mb-3"
+                                    etiqueta="Concepto"
+                                    required
+                                    maxLength={150}
+                                    placeholder="Certificado, material, etc."
+                                    value={datos.concepto}
+                                    error={errores.concepto}
+                                    onChange={(e) => setDatos({ ...datos, concepto: e.target.value })}
+                                />
+                                <Campo
+                                    className="col-md-4 mb-3"
+                                    etiqueta="Monto (Bs)"
+                                    inputMode="decimal"
+                                    required
+                                    placeholder="150.00"
+                                    value={datos.monto}
+                                    error={errores.monto}
+                                    onChange={(e) => setDatos({ ...datos, monto: e.target.value })}
+                                />
+                            </div>
+                        )}
+
+                        <div className="d-flex gap-2">
+                            <Boton type="submit" icono="bi-arrow-right-circle">
+                                Continuar
+                            </Boton>
+                        </div>
+                    </form>
+                </Tarjeta>
+            </div>
 
             <Modal
                 abierto={confirmando}
@@ -195,30 +214,24 @@ export function PestanaPagar({ metodos, alPagar, irAMetodos }: Props) {
                 alCerrar={() => setConfirmando(false)}
                 pie={
                     <>
-                        <Boton variante="secundario" onClick={() => setConfirmando(false)} disabled={enviando}>
+                        <Boton variante="contorno" onClick={() => setConfirmando(false)} disabled={enviando}>
                             Volver
                         </Boton>
-                        <Boton onClick={alConfirmar} cargando={enviando}>
+                        <Boton icono="bi-lock" onClick={alConfirmar} cargando={enviando}>
                             Pagar {formatearMoneda(monto || 0)}
                         </Boton>
                     </>
                 }
             >
-                <dl className="space-y-2">
-                    <div className="flex justify-between gap-4">
-                        <dt className="text-texto-suave">Concepto</dt>
-                        <dd className="text-right font-semibold">{concepto}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                        <dt className="text-texto-suave">Método</dt>
-                        <dd className="text-right">{metodo?.descripcion}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-t border-borde pt-2 text-lg">
-                        <dt>Total</dt>
-                        <dd className="font-bold">{formatearMoneda(monto || 0)}</dd>
-                    </div>
+                <dl className="row mb-0">
+                    <dt className="col-sm-4 text-secondary">Concepto</dt>
+                    <dd className="col-sm-8">{concepto}</dd>
+                    <dt className="col-sm-4 text-secondary">Método</dt>
+                    <dd className="col-sm-8">{metodo?.descripcion}</dd>
+                    <dt className="col-sm-4 text-secondary border-top pt-2">Total</dt>
+                    <dd className="col-sm-8 border-top pt-2 mb-0 fs-5 fw-semibold text-unexo">{formatearMoneda(monto || 0)}</dd>
                 </dl>
             </Modal>
-        </Tarjeta>
+        </div>
     );
 }

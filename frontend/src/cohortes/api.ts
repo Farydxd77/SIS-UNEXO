@@ -6,7 +6,6 @@ import type {
     DatosCohorte,
     DatosGrupo,
     EstadoCohorte,
-    EstadoGrupo,
     FilaAsignacion,
     FilaHorario,
     FiltrosCohortes,
@@ -128,16 +127,6 @@ export const gruposApi = {
 
     async actualizar(id: number, datos: DatosGrupo): Promise<ConMensaje<Grupo>> {
         const { data } = await api.put<ConMensaje<Grupo>>(`/grupos/${id}`, cuerpoGrupo(datos, false));
-        return data;
-    },
-
-    async cambiarEstado(id: number, estado: EstadoGrupo): Promise<ConMensaje<Grupo>> {
-        const { data } = await api.patch<ConMensaje<Grupo>>(`/grupos/${id}/estado`, { estado });
-        return data;
-    },
-
-    async eliminar(id: number): Promise<{ mensaje: string }> {
-        const { data } = await api.delete<{ mensaje: string }>(`/grupos/${id}`);
         return data;
     },
 };

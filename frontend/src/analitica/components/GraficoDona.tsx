@@ -35,12 +35,12 @@ export function GraficoDona({ titulo, datos, unidad = 'en total' }: Props) {
     const separacion = conValor > 1 ? 2 : 0;
 
     return (
-        <figure className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-            <svg viewBox="0 0 160 160" className="size-40 shrink-0" role="img" aria-labelledby={idTitulo}>
+        <figure className="d-flex flex-column flex-sm-row align-items-center gap-4 mb-0">
+            <svg viewBox="0 0 160 160" width="160" height="160" className="flex-shrink-0" role="img" aria-labelledby={idTitulo}>
                 <title id={idTitulo}>
                     {`${titulo}: ${datos.map((d) => `${d.etiqueta} ${formatearNumero(d.valor)} (${porcentaje(d.valor)} %)`).join(', ')}.`}
                 </title>
-                <circle cx="80" cy="80" r={RADIO} fill="none" stroke={COLORES.borde} strokeWidth={GROSOR} opacity={0.5} />
+                <circle cx="80" cy="80" r={RADIO} fill="none" stroke={COLORES.borde} strokeWidth={GROSOR} />
                 {total > 0 &&
                     datos.map((dato, i) => {
                         const largo = (dato.valor / total) * CIRCUNFERENCIA;
@@ -77,21 +77,22 @@ export function GraficoDona({ titulo, datos, unidad = 'en total' }: Props) {
                 </text>
             </svg>
 
-            <ul className="w-full space-y-1.5 text-sm" aria-label={`Detalle: ${titulo}`}>
+            <ul className="list-unstyled small w-100 mb-0" aria-label={`Detalle: ${titulo}`}>
                 {datos.map((dato, i) => (
                     <li
                         key={dato.etiqueta}
-                        className={`flex items-center justify-between gap-3 rounded-tema px-2 py-1 ${activo === i ? 'bg-superficie-2' : ''}`}
+                        className="d-flex justify-content-between align-items-center gap-3 px-2 py-1 rounded"
+                        style={activo === i ? { background: 'var(--turquesa-suave)' } : undefined}
                         onMouseEnter={() => setActivo(i)}
                         onMouseLeave={() => setActivo(null)}
                     >
-                        <span className="flex items-center gap-2 text-texto">
-                            <span className="size-3 shrink-0 rounded-sm" style={{ background: colorDe(i) }} aria-hidden />
+                        <span className="d-flex align-items-center gap-2">
+                            <span className="flex-shrink-0 rounded-1" style={{ width: 12, height: 12, background: colorDe(i) }} aria-hidden />
                             {dato.etiqueta}
                         </span>
-                        <span className="tabular-nums text-texto">
+                        <span className="text-nowrap">
                             <strong>{formatearNumero(dato.valor)}</strong>
-                            <span className="ml-1 text-texto-suave">({porcentaje(dato.valor)} %)</span>
+                            <span className="text-secondary ms-1">({porcentaje(dato.valor)} %)</span>
                         </span>
                     </li>
                 ))}

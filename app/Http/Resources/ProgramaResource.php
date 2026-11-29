@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\EstadoComercial;
+use App\Models\Cohorte;
 use App\Models\Programa;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,8 +29,9 @@ class ProgramaResource extends JsonResource
             'cantidad_modulos' => $this->cantidad_modulos,
             'estado_comercial' => $this->estado_comercial->value,
             'estado_etiqueta' => $this->estado_comercial->etiqueta(),
+            'estado_color' => $this->estado_comercial->color(),
             'transiciones' => array_map(
-                fn (EstadoComercial $estado) => ['valor' => $estado->value, 'etiqueta' => $estado->etiqueta()],
+                fn (EstadoComercial $estado) => ['valor' => $estado->value, 'etiqueta' => $estado->etiqueta(), 'color' => $estado->color()],
                 $this->estado_comercial->transicionesPermitidas(),
             ),
             'datos_faltantes' => $this->datosFaltantes(),
@@ -37,6 +39,14 @@ class ProgramaResource extends JsonResource
             'cohortes_count' => $this->whenCounted('cohortes'),
             // Llegan ordenados por programa_modulo.orden (orderByPivot en la relacion).
             'modulos' => ModuloResource::collection($this->whenLoaded('modulos')),
+            'cohortes' => $this->whenLoaded('cohortes', fn () => $this->cohortes->map(fn (Cohorte $cohorte) => [
+                'id' => $cohorte->id,
+                'nombre' => $cohorte->nombre,
+                'estado_etiqueta' => $cohorte->estado->etiqueta(),
+                'estado_color' => $cohorte->estado->color(),
+                'fecha_inicio' => $cohorte->fecha_inicio?->format('d/m/Y'),
+                'grupos_count' => (int) $cohorte->grupos_count,
+            ])->values()),
         ];
     }
 }

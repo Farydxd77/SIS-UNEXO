@@ -124,6 +124,22 @@ class ApiProgramasTest extends TestCase
             ->assertJsonPath('data.transiciones.0.valor', 'abierto');
     }
 
+    public function test_muestra_el_programa_con_sus_cohortes_y_grupos(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $programa = Programa::factory()->create();
+        $cohorte = Cohorte::factory()->for($programa)->create(['nombre' => 'Versión 1, marzo 2027']);
+        Grupo::factory()->count(2)->create(['cohorte_id' => $cohorte->id]);
+
+        $this->getJson("/api/v1/programas/{$programa->id}")
+            ->assertOk()
+            ->assertJsonPath('data.estado_color', 'secondary')
+            ->assertJsonPath('data.cohortes.0.nombre', 'Versión 1, marzo 2027')
+            ->assertJsonPath('data.cohortes.0.estado_etiqueta', 'Planificado')
+            ->assertJsonPath('data.cohortes.0.fecha_inicio', '01/03/2027')
+            ->assertJsonPath('data.cohortes.0.grupos_count', 2);
+    }
+
     public function test_editar_los_datos_no_toca_los_modulos(): void
     {
         $this->actuarComo(User::ROL_ADMINISTRADOR);

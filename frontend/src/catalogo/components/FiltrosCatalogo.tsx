@@ -1,35 +1,85 @@
-import { useEffect, useState } from 'react';
-import { Campo, Selector } from '@/components';
-import { ESTADOS, type FiltrosCatalogo as Filtros } from '../tipos';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ESTADOS, type EstadoComercial, type FiltrosCatalogo as Filtros } from '../tipos';
 
-interface Props {
-    filtros: Filtros;
-    alCambiar: (filtros: Filtros) => void;
-    placeholder: string;
+/** Lee ?buscar=&estado=&page= de la URL, como el withQueryString() del original. */
+export function useFiltrosCatalogo(): [Filtros, (filtros: Partial<Filtros>) => void] {
+    const [parametros, setParametros] = useSearchParams();
+
+    const filtros: Filtros = {
+        buscar: parametros.get('buscar') ?? '',
+        estado: (parametros.get('estado') ?? '') as '' | EstadoComercial,
+        page: Number(parametros.get('page') ?? 1) || 1,
+    };
+
+    const cambiar = (nuevos: Partial<Filtros>) => {
+        const combinados = { ...filtros, ...nuevos };
+        const siguiente = new URLSearchParams();
+        if (combinados.buscar) {
+            siguiente.set('buscar', combinados.buscar);
+        }
+        if (combinados.estado) {
+            siguiente.set('estado', combinados.estado);
+        }
+        if (combinados.page > 1) {
+            siguiente.set('page', String(combinados.page));
+        }
+        setParametros(siguiente);
+    };
+
+    return [filtros, cambiar];
 }
 
-/** Busqueda por codigo o nombre (con espera al teclear) y filtro de estado. */
-export function FiltrosCatalogo({ filtros, alCambiar, placeholder }: Props) {
-    const [texto, setTexto] = useState(filtros.buscar);
+/** El formulario GET de busqueda de programas/index y modulos/index. */
+export function FiltrosCatalogo({ filtros, alFiltrar, rutaLista }: { filtros: Filtros; alFiltrar: (filtros: Partial<Filtros>) => void; rutaLista: string }) {
+    const [buscar, setBuscar] = useState(filtros.buscar);
+    const [estado, setEstado] = useState(filtros.estado);
 
     useEffect(() => {
-        if (texto === filtros.buscar) {
-            return;
-        }
-        const espera = window.setTimeout(() => alCambiar({ ...filtros, buscar: texto, page: 1 }), 350);
-        return () => window.clearTimeout(espera);
-    }, [texto, filtros, alCambiar]);
+        setBuscar(filtros.buscar);
+        setEstado(filtros.estado);
+    }, [filtros.buscar, filtros.estado]);
+
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        alFiltrar({ buscar: buscar.trim(), estado, page: 1 });
+    };
 
     return (
-        <div role="search" className="mb-4 grid gap-3 sm:grid-cols-[1fr_200px]">
-            <Campo etiqueta="Buscar" type="search" placeholder={placeholder} maxLength={100} value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <Selector
-                etiqueta="Estado"
-                vacio="Todos"
-                opciones={ESTADOS.map((estado) => ({ valor: estado.valor, texto: estado.texto }))}
-                value={filtros.estado}
-                onChange={(e) => alCambiar({ ...filtros, estado: e.target.value as Filtros['estado'], page: 1 })}
-            />
-        </div>
+        <form onSubmit={enviar} className="card card-body mb-3">
+            <div className="row g-2">
+                <div className="col-md-6">
+                    <input
+                        type="text"
+                        name="buscar"
+                        className="form-control"
+                        placeholder="Buscar por nombre o código..."
+                        value={buscar}
+                        maxLength={100}
+                        onChange={(e) => setBuscar(e.target.value)}
+                    />
+                </div>
+                <div className="col-md-4">
+                    <select name="estado" className="form-select" value={estado} onChange={(e) => setEstado(e.target.value as '' | EstadoComercial)}>
+                        <option value="">-- Todos los estados --</option>
+                        {ESTADOS.map((e) => (
+                            <option key={e.valor} value={e.valor}>
+                                {e.texto}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div className="col-md-2 d-flex gap-2">
+                    <button className="btn btn-secondary flex-grow-1" type="submit">
+                        Filtrar
+                    </button>
+                    {(filtros.buscar || filtros.estado) && (
+                        <Link to={rutaLista} className="btn btn-outline-danger">
+                            X
+                        </Link>
+                    )}
+                </div>
+            </div>
+        </form>
     );
 }

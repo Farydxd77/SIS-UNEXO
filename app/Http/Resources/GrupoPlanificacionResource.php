@@ -48,9 +48,11 @@ class GrupoPlanificacionResource extends JsonResource
             'enlace_meet' => $this->enlace_meet,
             'estado' => $this->estado->value,
             'estado_etiqueta' => $this->estado->etiqueta(),
+            'estado_color' => $this->estado->color(),
             'transiciones' => array_map(fn (EstadoGrupo $estado) => [
                 'valor' => $estado->value,
                 'etiqueta' => $estado->etiqueta(),
+                'color' => $estado->color(),
             ], $this->estado->transicionesPermitidas()),
             'editable' => ! in_array($this->estado, EstadoGrupo::cerrados(), true),
             'horarios' => $this->whenLoaded('horarios', fn () => $this->horarios->map(fn (Horario $horario) => [
@@ -59,6 +61,8 @@ class GrupoPlanificacionResource extends JsonResource
                 'hora_inicio' => $horario->horaInicioCorta(),
                 'hora_fin' => $horario->horaFinCorta(),
             ])->values()),
+            // Ej: "Lun 19:00-21:00, Mie 19:00-21:00" (vacio si no tiene horarios).
+            'resumen_horario' => $this->whenLoaded('horarios', fn () => $this->resumenHorario()),
         ];
     }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alerta, Cargando, Insignia, Paginacion, Selector, Tabla, Tarjeta } from '@/components';
+import { Alerta, Cargando, Insignia, Paginacion, Tabla } from '@/components';
 import { formatearMoneda } from '@/lib/formato';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 import { misPagosApi } from '../api';
@@ -12,24 +12,29 @@ export function PestanaHistorial({ version }: { version: number }) {
     const { datos, cargando, error } = useConsulta(() => misPagosApi.historial(pagina, estado), [pagina, estado, version]);
 
     return (
-        <Tarjeta
-            titulo="Historial de pagos"
-            acciones={
-                <Selector
-                    etiqueta="Estado"
-                    vacio="Todos"
-                    opciones={[
-                        { valor: 'aprobado', texto: 'Aprobados' },
-                        { valor: 'rechazado', texto: 'Rechazados' },
-                    ]}
-                    value={estado}
-                    onChange={(e) => {
-                        setEstado(e.target.value as '' | EstadoPago);
-                        setPagina(1);
-                    }}
-                />
-            }
-        >
+        <>
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 className="mb-0">Historial de pagos</h5>
+                <div>
+                    <label htmlFor="historial-estado" className="visually-hidden">
+                        Estado
+                    </label>
+                    <select
+                        id="historial-estado"
+                        className="form-select"
+                        value={estado}
+                        onChange={(e) => {
+                            setEstado(e.target.value as '' | EstadoPago);
+                            setPagina(1);
+                        }}
+                    >
+                        <option value="">-- Todos --</option>
+                        <option value="aprobado">Aprobados</option>
+                        <option value="rechazado">Rechazados</option>
+                    </select>
+                </div>
+            </div>
+
             {error && <Alerta tipo="peligro">{error}</Alerta>}
             {cargando && !datos ? (
                 <Cargando />
@@ -41,25 +46,26 @@ export function PestanaHistorial({ version }: { version: number }) {
                             clave={(p) => p.id}
                             vacio="Todavía no realizaste pagos."
                             columnas={[
-                                { titulo: 'Fecha', celda: (p) => formatearFechaHora(p.fecha) },
+                                { titulo: 'Fecha', celda: (p) => <span className="small">{formatearFechaHora(p.fecha)}</span> },
                                 { titulo: 'Concepto', celda: (p) => p.concepto },
-                                { titulo: 'Método', celda: (p) => p.metodo?.descripcion },
-                                { titulo: 'Monto', celda: (p) => formatearMoneda(p.monto), className: 'text-right' },
+                                { titulo: 'Método', celda: (p) => p.metodo?.descripcion ?? '--' },
+                                { titulo: 'Monto', celda: (p) => <span className="fw-semibold">{formatearMoneda(p.monto)}</span>, className: 'text-end' },
                                 {
                                     titulo: 'Estado',
                                     celda: (p) => (
-                                        <span title={p.mensaje ?? undefined}>
+                                        <>
                                             <Insignia tono={estadoPago[p.estado].tono}>{estadoPago[p.estado].texto}</Insignia>
-                                        </span>
+                                            {p.estado === 'rechazado' && p.mensaje && <div className="small text-secondary mt-1">{p.mensaje}</div>}
+                                        </>
                                     ),
                                 },
-                                { titulo: 'Código', celda: (p) => <span className="font-mono text-xs">{p.codigo_transaccion}</span> },
+                                { titulo: 'Código', celda: (p) => <span className="font-monospace small text-secondary">{p.codigo_transaccion}</span> },
                             ]}
                         />
                         <Paginacion meta={datos.meta} alCambiar={setPagina} />
                     </>
                 )
             )}
-        </Tarjeta>
+        </>
     );
 }

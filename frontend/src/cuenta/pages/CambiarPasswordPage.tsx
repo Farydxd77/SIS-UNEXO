@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/hooks/useAuth';
-import { Alerta, Boton, Campo, Tarjeta } from '@/components';
+import { Alerta } from '@/components';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
 import { hayErrores, type Errores } from '@/lib/validacion';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
 import { cuentaApi, erroresPasswordNueva, type CambioPassword } from '@/cuenta/api';
 
 type Formulario = CambioPassword & Record<string, string>;
 
 /**
- * Cambio de contraseña. Tambien es la pantalla obligatoria del primer
- * ingreso (RN 1.7): RutaProtegida redirige aqui mientras este pendiente.
+ * Cambio de contraseña: mismo diseno que perfil/password.blade.php. Tambien
+ * es la pantalla obligatoria del primer ingreso (RN 1.7).
  */
 export function CambiarPasswordPage() {
     const { usuario, refrescar } = useAuth();
@@ -29,8 +28,6 @@ export function CambiarPasswordPage() {
         const encontrados: Errores<Formulario> = { ...erroresPasswordNueva(datos.password, datos.password_confirmation) };
         if (datos.password_actual === '') {
             encontrados.password_actual = 'Debes escribir tu contraseña actual.';
-        } else if (!encontrados.password && datos.password === datos.password_actual) {
-            encontrados.password = 'La nueva contraseña debe ser distinta de la actual.';
         }
         setErrores(encontrados);
         if (hayErrores(encontrados)) {
@@ -39,9 +36,9 @@ export function CambiarPasswordPage() {
 
         setEnviando(true);
         try {
-            await cuentaApi.cambiarPassword(datos);
+            const mensaje = await cuentaApi.cambiarPassword(datos);
             await refrescar();
-            navegar('/area-personal', { replace: true });
+            navegar('/area-personal', { replace: true, state: { exito: mensaje } });
         } catch (e) {
             const delServidor = erroresDeCampo(e);
             setErrores(delServidor);
@@ -52,58 +49,60 @@ export function CambiarPasswordPage() {
         }
     };
 
+    const campo = (nombre: keyof CambioPassword, etiqueta: string, autoComplete: string, ayuda?: string) => (
+        <div className="mb-3">
+            <label htmlFor={nombre} className="form-label">
+                {etiqueta}
+            </label>
+            <input
+                type="password"
+                name={nombre}
+                id={nombre}
+                required
+                autoComplete={autoComplete}
+                value={datos[nombre]}
+                onChange={(e) => setDatos({ ...datos, [nombre]: e.target.value })}
+                aria-invalid={Boolean(errores[nombre])}
+                aria-describedby={errores[nombre] ? `${nombre}-error` : undefined}
+                className={`form-control ${errores[nombre] ? 'is-invalid' : ''}`}
+            />
+            {errores[nombre] && (
+                <div id={`${nombre}-error`} className="invalid-feedback">
+                    {errores[nombre]}
+                </div>
+            )}
+            {ayuda && <div className="form-text">{ayuda}</div>}
+        </div>
+    );
+
     return (
-        <>
-            <EncabezadoPagina titulo="Cambiar contraseña" descripcion="Elige una contraseña nueva de al menos 8 caracteres." />
-
-            <Tarjeta className="max-w-lg">
-                <form onSubmit={alEnviar} noValidate className="space-y-4">
-                    {obligatorio && (
-                        <Alerta tipo="aviso">Por seguridad, debes cambiar la contraseña que te asignaron antes de seguir usando el sistema.</Alerta>
-                    )}
-                    {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
-
-                    <Campo
-                        etiqueta="Contraseña actual"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={datos.password_actual}
-                        error={errores.password_actual}
-                        onChange={(e) => setDatos({ ...datos, password_actual: e.target.value })}
-                    />
-                    <Campo
-                        etiqueta="Nueva contraseña"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        ayuda="Mínimo 8 caracteres."
-                        value={datos.password}
-                        error={errores.password}
-                        onChange={(e) => setDatos({ ...datos, password: e.target.value })}
-                    />
-                    <Campo
-                        etiqueta="Repite la nueva contraseña"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        value={datos.password_confirmation}
-                        error={errores.password_confirmation}
-                        onChange={(e) => setDatos({ ...datos, password_confirmation: e.target.value })}
-                    />
-
-                    <div className="flex flex-wrap gap-2">
-                        <Boton type="submit" cargando={enviando}>
-                            Guardar contraseña
-                        </Boton>
-                        {!obligatorio && (
-                            <Boton type="button" variante="secundario" onClick={() => navegar('/cuenta')} disabled={enviando}>
-                                Cancelar
-                            </Boton>
-                        )}
+        <div className="row justify-content-center">
+            <div className="col-md-5">
+                <div className="card shadow-sm">
+                    <div className="card-header bg-white">
+                        <h5 className="mb-0">Cambiar contraseña</h5>
                     </div>
-                </form>
-            </Tarjeta>
-        </>
+                    <div className="card-body">
+                        {obligatorio && (
+                            <div className="alert alert-warning small">
+                                Es tu primer ingreso. Debes cambiar la contraseña temporal antes de poder usar el sistema.
+                            </div>
+                        )}
+                        {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
+
+                        <form onSubmit={alEnviar} noValidate>
+                            {campo('password_actual', 'Contraseña actual', 'current-password')}
+                            {campo('password', 'Nueva contraseña', 'new-password', 'Mínimo 8 caracteres.')}
+                            {campo('password_confirmation', 'Repetir la nueva', 'new-password')}
+
+                            <button type="submit" className="btn btn-unexo w-100" disabled={enviando}>
+                                {enviando && <span className="spinner-border spinner-border-sm me-2" aria-hidden />}
+                                Guardar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 }

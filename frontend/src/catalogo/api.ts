@@ -30,7 +30,7 @@ export const programasApi = {
         return data.data;
     },
 
-    async crear(datos: DatosPrograma): Promise<RespuestaGuardado<Programa>> {
+    async crear(datos: Pick<DatosPrograma, 'codigo' | 'nombre' | 'descripcion' | 'precio_contado'> & { modulos: ElementoEstructura[] }): Promise<RespuestaGuardado<Programa>> {
         const { data } = await api.post<RespuestaGuardado<Programa>>('/programas', datos);
         return data;
     },
@@ -68,7 +68,7 @@ export const modulosApi = {
         return data.data;
     },
 
-    async crear(datos: DatosModulo): Promise<RespuestaGuardado<Modulo>> {
+    async crear(datos: DatosModulo & { programa_id?: number }): Promise<RespuestaGuardado<Modulo>> {
         const { data } = await api.post<RespuestaGuardado<Modulo>>('/modulos', datos);
         return data;
     },

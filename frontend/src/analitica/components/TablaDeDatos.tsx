@@ -12,30 +12,33 @@ export function TablaDeDatos({
     filas: (string | number)[][];
 }) {
     return (
-        <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-texto-suave hover:text-texto">Ver datos en tabla</summary>
-            <div className="mt-2 max-h-72 overflow-auto rounded-tema border border-borde">
-                <table className="w-full text-left">
-                    <caption className="sr-only">{titulo}</caption>
-                    <thead className="sticky top-0 bg-superficie-2 text-texto-suave">
+        <details className="mt-3 small">
+            <summary className="text-secondary" style={{ cursor: 'pointer' }}>
+                <i className="bi bi-table me-1" aria-hidden />
+                Ver datos en tabla
+            </summary>
+            <div className="table-responsive mt-2" style={{ maxHeight: '18rem', overflowY: 'auto' }}>
+                <table className="table table-sm tabla-compacta align-middle mb-0">
+                    <caption className="visually-hidden">{titulo}</caption>
+                    <thead className="table-light">
                         <tr>
                             {columnas.map((columna, indice) => (
-                                <th key={columna} scope="col" className={`px-3 py-2 font-semibold ${indice > 0 ? 'text-right' : ''}`}>
+                                <th key={columna} scope="col" className={indice > 0 ? 'text-end' : undefined}>
                                     {columna}
                                 </th>
                             ))}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-borde">
+                    <tbody>
                         {filas.map((fila, i) => (
                             <tr key={i}>
                                 {fila.map((celda, j) =>
                                     j === 0 ? (
-                                        <th key={j} scope="row" className="px-3 py-1.5 font-normal">
+                                        <th key={j} scope="row" className="fw-normal">
                                             {celda}
                                         </th>
                                     ) : (
-                                        <td key={j} className="px-3 py-1.5 text-right tabular-nums">
+                                        <td key={j} className="text-end font-monospace">
                                             {celda}
                                         </td>
                                     ),

@@ -24,7 +24,7 @@ const MARGEN = { arriba: 16, derecha: 8, abajo: 28, izquierda: 44 };
  * Columnas verticales en SVG (series en el tiempo: matriculas o ingresos por mes).
  * Una sola serie y un solo tono: la altura codifica la magnitud.
  */
-export function GraficoColumnas({ titulo, datos, color = COLORES.primario, formato = formatearNumero, nombreValor = 'Total' }: Props) {
+export function GraficoColumnas({ titulo, datos, color = COLORES.azul, formato = formatearNumero, nombreValor = 'Total' }: Props) {
     const idTitulo = useId();
     const [activo, setActivo] = useState<number | null>(null);
 
@@ -41,7 +41,7 @@ export function GraficoColumnas({ titulo, datos, color = COLORES.primario, forma
         <figure>
             <svg
                 viewBox={`0 0 ${ANCHO} ${ALTO}`}
-                className="h-auto w-full"
+                className="d-block w-100 h-auto"
                 role="img"
                 aria-labelledby={idTitulo}
                 onMouseLeave={() => setActivo(null)}
@@ -52,7 +52,7 @@ export function GraficoColumnas({ titulo, datos, color = COLORES.primario, forma
                     const valor = (tope / 4) * i;
                     return (
                         <g key={i}>
-                            <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={y(valor)} y2={y(valor)} stroke={COLORES.borde} strokeWidth={1} strokeDasharray={i === 0 ? undefined : '3 4'} />
+                            <line x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={y(valor)} y2={y(valor)} stroke={i === 0 ? COLORES.bordeFuerte : COLORES.borde} strokeWidth={1} strokeDasharray={i === 0 ? undefined : '3 4'} />
                             <text x={MARGEN.izquierda - 6} y={y(valor) + 4} textAnchor="end" fontSize={11} fill={COLORES.suave}>
                                 {formatearCompacto(valor)}
                             </text>

@@ -5,10 +5,10 @@ import { mensajeDeError } from '@/lib/errores';
 import type {
     DatosInscripcion,
     FiltrosMatriculas,
-    GrupoAlternativo,
     MatriculaGestion,
     OpcionesInscripcion,
     PersonaEncontrada,
+    PersonaPorDocumento,
     RespuestaAccion,
     ResultadoInscripcion,
 } from './tipos';
@@ -31,6 +31,12 @@ export const matriculasApi = {
 
     async buscarPersonas(buscar: string): Promise<PersonaEncontrada[]> {
         const { data } = await api.get<{ data: PersonaEncontrada[] }>('/matriculas/estudiantes', { params: { buscar } });
+        return data.data;
+    },
+
+    /** La persona con ese documento exacto, o null si hay que registrarla. */
+    async personaPorDocumento(documento: string): Promise<PersonaPorDocumento | null> {
+        const { data } = await api.get<{ data: PersonaPorDocumento | null }>('/matriculas/persona', { params: { documento } });
         return data.data;
     },
 
@@ -63,11 +69,6 @@ export const matriculasApi = {
     async retirar(id: number, motivo_retiro: string): Promise<RespuestaAccion> {
         const { data } = await api.patch<RespuestaAccion>(`/matriculas/${id}/retirar`, { motivo_retiro });
         return data;
-    },
-
-    async alternativas(id: number): Promise<GrupoAlternativo[]> {
-        const { data } = await api.get<{ data: GrupoAlternativo[] }>(`/matriculas/${id}/alternativas`);
-        return data.data;
     },
 
     async reubicar(id: number, grupo_id: number): Promise<RespuestaAccion> {

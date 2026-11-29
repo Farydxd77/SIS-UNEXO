@@ -35,6 +35,8 @@ class PlanificacionController extends Controller
                     'nombre' => $programa->nombre,
                     'modulos_count' => $programa->modulos_count,
                 ]),
+            // Para filtrar el listado de cohortes (incluye los programas en borrador).
+            'todos_los_programas' => Programa::orderBy('codigo')->get(['id', 'codigo', 'nombre']),
             // RN 3.2: solo modulos que no esten en borrador admiten grupos nuevos.
             'modulos' => Modulo::disponiblesParaGrupo()->orderBy('nombre')->get(['id', 'codigo', 'nombre']),
             // Para filtrar el listado de grupos (incluye los de cualquier estado).
@@ -42,6 +44,9 @@ class PlanificacionController extends Controller
             'cohortes' => Cohorte::vigentes()->orderByDesc('fecha_inicio')->get(['id', 'nombre']),
             // RN 3.3: docentes con rol docente y activos.
             'docentes' => User::activos()->conRol(User::ROL_DOCENTE)->orderBy('name')->get()
+                ->map(fn (User $docente) => ['id' => $docente->id, 'nombre_completo' => $docente->nombre_completo]),
+            // Para filtrar el listado de grupos (incluye docentes inactivos).
+            'todos_los_docentes' => User::conRol(User::ROL_DOCENTE)->orderBy('name')->get()
                 ->map(fn (User $docente) => ['id' => $docente->id, 'nombre_completo' => $docente->nombre_completo]),
             'dias' => array_map(fn (DiaSemana $dia) => ['valor' => $dia->value, 'etiqueta' => $dia->etiqueta()], DiaSemana::cases()),
             'estados_grupo' => array_map(fn (EstadoGrupo $e) => ['valor' => $e->value, 'etiqueta' => $e->etiqueta()], EstadoGrupo::cases()),

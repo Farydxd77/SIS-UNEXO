@@ -6,6 +6,8 @@ export type EstadoComercial = 'borrador' | 'abierto' | 'cerrado';
 export interface Transicion {
     valor: EstadoComercial;
     etiqueta: string;
+    /** Color de Bootstrap del estado destino (secondary, success, dark). */
+    color: string;
 }
 
 export interface ProgramaDeModulo {
@@ -15,6 +17,30 @@ export interface ProgramaDeModulo {
     estado_comercial: EstadoComercial;
     estado_etiqueta: string;
     orden: number;
+}
+
+/** Grupo abierto de un modulo (detalle del modulo). */
+export interface GrupoDeModulo {
+    id: number;
+    version: number;
+    estado_etiqueta: string;
+    estado_color: string;
+    /** dd/mm/aaaa */
+    fecha_inicio: string | null;
+    fecha_fin: string | null;
+    docente: string | null;
+    horario: string;
+}
+
+/** Cohorte de un programa (detalle del programa). */
+export interface CohorteDePrograma {
+    id: number;
+    nombre: string;
+    estado_etiqueta: string;
+    estado_color: string;
+    /** dd/mm/aaaa */
+    fecha_inicio: string | null;
+    grupos_count: number;
 }
 
 export interface Modulo {
@@ -29,6 +55,7 @@ export interface Modulo {
     se_oferta_por_separado: boolean;
     estado_comercial: EstadoComercial;
     estado_etiqueta: string;
+    estado_color: string;
     transiciones: Transicion[];
     datos_faltantes: string[];
     /** Solo cuando viene dentro de un programa. */
@@ -38,6 +65,7 @@ export interface Modulo {
     programas_count?: number;
     grupos_count?: number;
     programas?: ProgramaDeModulo[];
+    grupos?: GrupoDeModulo[];
 }
 
 export interface Programa {
@@ -49,11 +77,13 @@ export interface Programa {
     cantidad_modulos: number;
     estado_comercial: EstadoComercial;
     estado_etiqueta: string;
+    estado_color: string;
     transiciones: Transicion[];
     datos_faltantes: string[];
     modulos_count?: number;
     cohortes_count?: number;
     modulos?: Modulo[];
+    cohortes?: CohorteDePrograma[];
 }
 
 export interface FiltrosCatalogo {
@@ -80,8 +110,16 @@ export interface DatosModulo {
     se_oferta_por_separado: boolean;
 }
 
+/** Modulo nuevo armado dentro del formulario del programa. */
+export interface ModuloNuevo {
+    codigo: string;
+    nombre: string;
+    horas: string;
+    precio: string;
+}
+
 /** Elemento de la estructura: un modulo existente o uno nuevo. */
-export type ElementoEstructura = { id: number } | { codigo: string; nombre: string; horas: number; precio: number };
+export type ElementoEstructura = { id: number } | ModuloNuevo;
 
 /** Respuesta de una escritura: el recurso y el mensaje para el usuario. */
 export interface RespuestaGuardado<T> {

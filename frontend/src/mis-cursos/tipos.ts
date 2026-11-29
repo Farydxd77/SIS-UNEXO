@@ -1,6 +1,8 @@
 /**
  * Contratos de la API de "Mis cursos", detalle de grupo y notas (/api/v1/cursos).
  */
+import type { AccionMatricula } from '@/matriculas/tipos';
+
 export type Momento = 'en-progreso' | 'futuros' | 'pasados';
 
 export type FiltroMomento = 'todos' | Momento;
@@ -8,6 +10,7 @@ export type FiltroMomento = 'todos' | Momento;
 export interface Curso {
     grupo: {
         id: number;
+        modulo_id: number;
         nombre: string;
         modulo: string;
         modulo_codigo: string;
@@ -17,14 +20,17 @@ export interface Curso {
         fecha_fin: string | null;
         docente: string | null;
         horarios: string[];
+        enlace_meet: string | null;
     };
     matricula: {
         id: number;
         estado: string;
         estado_etiqueta: string;
+        vigente: boolean;
         nota_final: number | null;
         resultado: 'aprobado' | 'reprobado' | null;
         resultado_etiqueta: string | null;
+        resultado_color: string | null;
     } | null;
     categoria: string;
     momento: Momento;
@@ -41,11 +47,30 @@ export interface AlumnoDelGrupo {
     nombre_completo: string;
     documento: string | null;
     email: string;
+    origen_etiqueta: string;
+    motivo_retiro: string | null;
     estado: string;
     estado_etiqueta: string;
+    estado_color: string;
     nota_final: number | null;
     resultado: 'aprobado' | 'reprobado' | null;
     resultado_etiqueta: string | null;
+    resultado_color: string | null;
+    acciones: Record<AccionMatricula, boolean>;
+}
+
+export interface TransicionGrupo {
+    valor: string;
+    etiqueta: string;
+    color: string;
+}
+
+export interface AdministracionGrupo {
+    admite_inscripciones: boolean;
+    transiciones: TransicionGrupo[];
+    faltantes_para_habilitar: string[];
+    puede_eliminarse: boolean;
+    alternativas: { id: number; nombre: string }[];
 }
 
 export interface DetalleGrupo {
@@ -53,20 +78,22 @@ export interface DetalleGrupo {
     nombre: string;
     estado: string;
     estado_etiqueta: string;
-    categoria: string;
-    modulo: { nombre: string; codigo: string; horas: number; requisitos: string | null };
+    estado_color: string;
+    cohorte: string | null;
+    modulo: { nombre: string; codigo: string; horas: number; requisitos: string | null; temario: string | null };
     docente: string | null;
     fecha_inicio: string | null;
     fecha_fin: string | null;
     cupo_maximo: number | null;
-    inscritos: number;
+    indicador_cupo: string;
+    alcanzo_cupo_minimo: boolean;
     horarios: { dia: string; hora_inicio: string; hora_fin: string }[];
     enlace_meet: string | null;
     puede_ver_meet: boolean;
     puede_ver_alumnos: boolean;
     puede_registrar_notas: boolean;
-    mi_matricula: { estado: string; estado_etiqueta: string; nota_final: number | null; resultado_etiqueta: string | null } | null;
-    nota_minima: number;
+    es_admin: boolean;
+    admin: AdministracionGrupo | null;
     alumnos: AlumnoDelGrupo[];
 }
 
@@ -76,8 +103,10 @@ export interface FilaPlanilla {
     documento: string | null;
     estado: string;
     estado_etiqueta: string;
+    estado_color: string;
     nota_final: number | null;
     resultado_etiqueta: string | null;
+    resultado_color: string | null;
     editable: boolean;
 }
 

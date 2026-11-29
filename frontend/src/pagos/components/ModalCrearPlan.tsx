@@ -34,6 +34,16 @@ function vistaPrevia(monto: number, cuotas: number): number[] {
     return Array.from({ length: cuotas }, (_, i) => (i === cuotas - 1 ? total - base * (cuotas - 1) : base) / 100);
 }
 
+/** Iniciales para el avatar, como en la lista de usuarios. */
+function iniciales(nombre: string): string {
+    return nombre
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((parte) => parte.charAt(0).toUpperCase())
+        .join('');
+}
+
 interface Props {
     abierto: boolean;
     alCerrar: () => void;
@@ -126,12 +136,12 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
     return (
         <Modal
             abierto={abierto}
-            titulo="Crear plan de pagos"
+            titulo="Nuevo plan de pagos"
             ancho="lg"
             alCerrar={cerrar}
             pie={
                 <>
-                    <Boton variante="secundario" onClick={cerrar}>
+                    <Boton variante="contorno" onClick={cerrar}>
                         Cancelar
                     </Boton>
                     <Boton type="submit" form="form-plan-pago" cargando={enviando}>
@@ -140,22 +150,33 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                 </>
             }
         >
-            <form id="form-plan-pago" onSubmit={alEnviar} noValidate className="space-y-4">
+            <form id="form-plan-pago" onSubmit={alEnviar} noValidate>
                 {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
                 {estudiante ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-tema border border-borde bg-superficie-2 px-3 py-2">
-                        <div>
-                            <p className="font-semibold">{estudiante.nombre_completo}</p>
-                            <p className="text-sm text-texto-suave">{estudiante.email}</p>
+                    <div className="mb-3">
+                        <span className="form-label d-block">
+                            Estudiante <span className="text-danger">*</span>
+                        </span>
+                        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded-3 px-3 py-2">
+                            <div className="d-flex align-items-center gap-2 min-w-0">
+                                <span className="avatar" aria-hidden>
+                                    {iniciales(estudiante.nombre_completo)}
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="fw-semibold text-truncate">{estudiante.nombre_completo}</div>
+                                    <div className="small text-secondary text-truncate">{estudiante.email}</div>
+                                </div>
+                            </div>
+                            <Boton variante="contorno" tamano="sm" onClick={() => elegir(null)}>
+                                Cambiar
+                            </Boton>
                         </div>
-                        <Boton variante="fantasma" className="px-3 py-1 text-sm" onClick={() => elegir(null)}>
-                            Cambiar
-                        </Boton>
                     </div>
                 ) : (
-                    <div>
+                    <div className="mb-3">
                         <Campo
+                            className="mb-2"
                             etiqueta="Estudiante"
                             required
                             type="search"
@@ -164,13 +185,13 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                             error={errores.user_id}
                             onChange={(e) => setBusqueda(e.target.value)}
                         />
-                        <ul aria-label="Resultados de la búsqueda" aria-busy={buscando} className="mt-2 max-h-48 divide-y divide-borde overflow-y-auto rounded-tema border border-borde">
-                            {resultados.length === 0 && <li className="px-3 py-2 text-sm text-texto-suave">{buscando ? 'Buscando…' : 'Sin resultados.'}</li>}
+                        <ul aria-label="Resultados de la búsqueda" aria-busy={buscando} className="list-group overflow-auto border" style={{ maxHeight: '12rem' }}>
+                            {resultados.length === 0 && <li className="list-group-item small text-secondary">{buscando ? 'Buscando…' : 'Sin resultados.'}</li>}
                             {resultados.map((r) => (
-                                <li key={r.id}>
-                                    <button type="button" onClick={() => elegir(r)} className="w-full px-3 py-2 text-left hover:bg-superficie-2">
-                                        <span className="block font-semibold">{r.nombre_completo}</span>
-                                        <span className="text-sm text-texto-suave">
+                                <li key={r.id} className="list-group-item list-group-item-action p-0">
+                                    <button type="button" onClick={() => elegir(r)} className="btn w-100 text-start rounded-0 px-3 py-2">
+                                        <span className="d-block fw-semibold">{r.nombre_completo}</span>
+                                        <span className="small text-secondary">
                                             {r.email}
                                             {r.documento && ` · ${r.documento}`}
                                         </span>
@@ -184,7 +205,7 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                 {estudiante && estudiante.matriculas.length > 0 && (
                     <Selector
                         etiqueta="Matrícula asociada (opcional)"
-                        vacio="Sin matrícula"
+                        vacio="-- Sin matrícula --"
                         opciones={estudiante.matriculas.map((m) => ({ valor: m.id, texto: `${m.modulo} · ${m.grupo} — ${formatearMoneda(m.precio)}` }))}
                         value={datos.matricula_id}
                         error={errores.matricula_id}
@@ -208,8 +229,9 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                     error={errores.concepto}
                     onChange={(e) => setDatos({ ...datos, concepto: e.target.value })}
                 />
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="row">
                     <Campo
+                        className="col-md-4 mb-3"
                         etiqueta="Monto total (Bs)"
                         inputMode="decimal"
                         required
@@ -218,6 +240,7 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                         onChange={(e) => setDatos({ ...datos, monto_total: e.target.value })}
                     />
                     <Campo
+                        className="col-md-4 mb-3"
                         etiqueta="Cuotas mensuales"
                         type="number"
                         min={1}
@@ -228,6 +251,7 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                         onChange={(e) => setDatos({ ...datos, cantidad_cuotas: e.target.value })}
                     />
                     <Campo
+                        className="col-md-4 mb-3"
                         etiqueta="Primera cuota"
                         type="date"
                         required
@@ -238,11 +262,12 @@ export function ModalCrearPlan({ abierto, alCerrar, alGuardar }: Props) {
                 </div>
 
                 {cuotas.length > 0 && (
-                    <p className="text-sm text-texto-suave">
+                    <Alerta tipo="info" className="mb-0">
+                        <i className="bi bi-calendar3 me-2" aria-hidden />
                         {cuotas.length === 1
                             ? `Una cuota de ${formatearMoneda(cuotas[0])}.`
                             : `${cuotas.length - 1} cuota(s) de ${formatearMoneda(cuotas[0])} y la última de ${formatearMoneda(cuotas[cuotas.length - 1])}.`}
-                    </p>
+                    </Alerta>
                 )}
             </form>
         </Modal>

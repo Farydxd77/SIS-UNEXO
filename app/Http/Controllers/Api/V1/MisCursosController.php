@@ -68,6 +68,7 @@ class MisCursosController extends Controller
 
         $puedeVerAlumnos = $usuario->can('verAlumnos', $grupo);
         $puedeVerMeet = $usuario->can('verEnlaceMeet', $grupo);
+        $esAdmin = $usuario->esAdministrador();
         $miMatricula = $grupo->matriculas()->where('user_id', $usuario->id)->latest('id')->first();
 
         return response()->json([
@@ -76,18 +77,23 @@ class MisCursosController extends Controller
                 'nombre' => $grupo->nombre_completo,
                 'estado' => $grupo->estado->value,
                 'estado_etiqueta' => $grupo->estado->etiqueta(),
+                'estado_color' => $grupo->estado->color(),
+                'cohorte' => $grupo->cohorte?->nombre,
                 'categoria' => $grupo->cohorte ? "{$grupo->cohorte->programa->nombre} ({$grupo->cohorte->nombre})" : 'Módulo suelto',
                 'modulo' => [
                     'nombre' => $grupo->modulo->nombre,
                     'codigo' => $grupo->modulo->codigo,
                     'horas' => $grupo->modulo->horas,
                     'requisitos' => $grupo->modulo->requisitos,
+                    'temario' => $grupo->modulo->temario,
                 ],
                 'docente' => $grupo->docente?->nombre_completo,
                 'fecha_inicio' => $grupo->fecha_inicio?->toDateString(),
                 'fecha_fin' => $grupo->fecha_fin?->toDateString(),
                 'cupo_maximo' => $grupo->cupo_maximo,
                 'inscritos' => $grupo->inscritosVigentes(),
+                'indicador_cupo' => $grupo->indicadorCupo(),
+                'alcanzo_cupo_minimo' => $grupo->alcanzoCupoMinimo(),
                 'horarios' => $grupo->horarios->map(fn (Horario $horario) => [
                     'dia' => $horario->dia_semana->etiqueta(),
                     'hora_inicio' => $horario->horaInicioCorta(),
@@ -98,6 +104,8 @@ class MisCursosController extends Controller
                 'puede_ver_meet' => $puedeVerMeet,
                 'puede_ver_alumnos' => $puedeVerAlumnos,
                 'puede_registrar_notas' => $usuario->can('registrarNotas', $grupo) && NotaController::admiteNotas($grupo),
+                'es_admin' => $esAdmin,
+                'admin' => $esAdmin ? $this->datosDeAdministracion($grupo) : null,
                 'mi_matricula' => $miMatricula ? [
                     'estado' => $miMatricula->estado->value,
                     'estado_etiqueta' => $miMatricula->estado->etiqueta(),
@@ -113,15 +121,57 @@ class MisCursosController extends Controller
                             'nombre_completo' => $m->estudiante->nombre_completo,
                             'documento' => $m->estudiante->documento,
                             'email' => $m->estudiante->email,
+                            'origen_etiqueta' => $m->origen->etiqueta(),
+                            'motivo_retiro' => $m->motivo_retiro,
                             'estado' => $m->estado->value,
                             'estado_etiqueta' => $m->estado->etiqueta(),
+                            'estado_color' => $m->estado->color(),
                             'nota_final' => $m->nota_final !== null ? (float) $m->nota_final : null,
                             'resultado' => $m->resultado?->value,
                             'resultado_etiqueta' => $m->resultado?->etiqueta(),
+                            'resultado_color' => $m->resultado?->color(),
+                            'acciones' => [
+                                'activar' => $m->estado->puedePasarA(EstadoMatricula::Activa),
+                                'anular' => $m->estado->puedePasarA(EstadoMatricula::Anulada),
+                                'retirar' => $m->estado->puedePasarA(EstadoMatricula::Retirada),
+                                // RN 4.12: solo anuladas de un grupo cancelado.
+                                'reubicar' => $m->estado === EstadoMatricula::Anulada && $grupo->estado === EstadoGrupo::Cancelado,
+                            ],
                         ])->values()
                     : [],
             ],
         ]);
+    }
+
+    /**
+     * Lo que solo usa el administrador en el detalle: transiciones de estado,
+     * faltantes para habilitar, si se puede eliminar y donde reubicar (RN 4.12).
+     *
+     * @return array{admite_inscripciones: bool, transiciones: Collection<int, array{valor: string, etiqueta: string, color: string}>, faltantes_para_habilitar: array<int, string>, puede_eliminarse: bool, alternativas: Collection<int, array{id: int, nombre: string}>}
+     */
+    private function datosDeAdministracion(Grupo $grupo): array
+    {
+        return [
+            'admite_inscripciones' => $grupo->estado->admiteInscripciones(),
+            'transiciones' => collect($grupo->estado->transicionesPermitidas())->map(fn (EstadoGrupo $destino) => [
+                'valor' => $destino->value,
+                'etiqueta' => $destino->etiqueta(),
+                'color' => $destino->color(),
+            ])->values(),
+            'faltantes_para_habilitar' => $grupo->estado === EstadoGrupo::EnConvocatoria && ! $grupo->puedeSerHabilitado()
+                ? $grupo->faltantesParaHabilitar()
+                : [],
+            'puede_eliminarse' => $grupo->matriculas()->doesntExist(),
+            'alternativas' => $grupo->estado === EstadoGrupo::Cancelado
+                ? Grupo::with('modulo')
+                    ->where('modulo_id', $grupo->modulo_id)
+                    ->whereKeyNot($grupo->id)
+                    ->admiteInscripciones()
+                    ->get()
+                    ->map(fn (Grupo $alternativa) => ['id' => $alternativa->id, 'nombre' => $alternativa->nombre_completo])
+                    ->values()
+                : collect(),
+        ];
     }
 
     /**

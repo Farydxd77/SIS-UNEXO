@@ -22,6 +22,17 @@ export const cursosApi = {
         return data.data;
     },
 
+    /** PATCH /grupos/{id}/estado (planificacion): devuelve { mensaje }. */
+    async cambiarEstadoGrupo(id: number, estado: string): Promise<string> {
+        const { data } = await api.patch<{ mensaje: string }>(`/grupos/${id}/estado`, { estado });
+        return data.mensaje;
+    },
+
+    async eliminarGrupo(id: number): Promise<string> {
+        const { data } = await api.delete<{ mensaje: string }>(`/grupos/${id}`);
+        return data.mensaje;
+    },
+
     async planilla(id: string): Promise<Planilla> {
         const { data } = await api.get<{ data: Planilla }>(`/cursos/${id}/notas`);
         return data.data;
@@ -41,4 +52,14 @@ export function mensajeDelServidor(error: unknown): string {
     }
 
     return mensajeDeError(error);
+}
+
+/** "AAAA-MM-DD" -> "dd/mm/aaaa" (o "dd/mm/aa"), como format('d/m/Y') de las vistas. */
+export function fechaDmy(valor: string | null, anioCorto = false): string {
+    if (!valor) {
+        return '';
+    }
+    const [anio, mes, dia] = valor.slice(0, 10).split('-');
+
+    return `${dia}/${mes}/${anioCorto ? anio.slice(2) : anio}`;
 }

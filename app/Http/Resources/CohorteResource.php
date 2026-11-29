@@ -31,9 +31,12 @@ class CohorteResource extends JsonResource
             'fecha_fin' => $this->fecha_fin?->toDateString(),
             'estado' => $this->estado->value,
             'estado_etiqueta' => $this->estado->etiqueta(),
+            'estado_color' => $this->estado->color(),
+            'historico' => $this->estado->esHistorico(),
             'transiciones' => array_map(fn (EstadoCohorte $estado) => [
                 'valor' => $estado->value,
                 'etiqueta' => $estado->etiqueta(),
+                'color' => $estado->color(),
             ], $this->estado->transicionesPermitidas()),
             'grupos_count' => $this->whenCounted('grupos'),
             'matriculas_count' => $this->whenHas('matriculas_count', fn () => (int) $this->matriculas_count),

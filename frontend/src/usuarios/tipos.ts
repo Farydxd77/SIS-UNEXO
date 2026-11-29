@@ -7,6 +7,7 @@ export interface RolResumen {
 }
 
 export interface OpcionRol extends RolResumen {
+    descripcion: string | null;
     etiqueta: string;
 }
 
@@ -29,8 +30,8 @@ export interface UsuarioAdmin {
 export interface FiltrosUsuarios {
     buscar: string;
     rol: string;
-    estado: '' | '0' | '1';
-    page: number;
+    estado: string;
+    page: string;
 }
 
 export interface DatosUsuario extends Record<string, string> {

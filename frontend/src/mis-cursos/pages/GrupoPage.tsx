@@ -1,159 +1,238 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Alerta, Boton, Cargando, Insignia, Tabla, Tarjeta, type Columna } from '@/components';
-import { formatearFecha } from '@/lib/formato';
-import { cursosApi } from '@/mis-cursos/api';
-import type { AlumnoDelGrupo } from '@/mis-cursos/tipos';
-import { EncabezadoPagina } from '@/shared/components/EncabezadoPagina';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Alerta, Cargando } from '@/components';
+import { AccionesMatricula } from '@/matriculas/components/AccionesMatricula';
+import { cursosApi, fechaDmy, mensajeDelServidor } from '@/mis-cursos/api';
+import type { EstadoFlash } from '@/shared/components/MensajesFlash';
 import { useConsulta } from '@/shared/hooks/useConsulta';
 
-const columnas: Columna<AlumnoDelGrupo>[] = [
-    {
-        titulo: 'Alumno',
-        celda: (a) => (
-            <div>
-                <p className="font-semibold">{a.nombre_completo}</p>
-                <p className="text-xs text-texto-suave">
-                    {a.documento ?? '—'} · {a.email}
-                </p>
-            </div>
-        ),
-    },
-    {
-        titulo: 'Estado',
-        celda: (a) => <Insignia tono={a.estado === 'activa' ? 'exito' : a.estado === 'anulada' ? 'peligro' : a.estado === 'reservada' ? 'aviso' : 'neutro'}>{a.estado_etiqueta}</Insignia>,
-    },
-    {
-        titulo: 'Nota',
-        className: 'text-right',
-        celda: (a) =>
-            a.nota_final !== null ? (
-                <span className={a.resultado === 'aprobado' ? 'text-exito' : 'text-peligro'}>
-                    {a.nota_final} · {a.resultado_etiqueta}
-                </span>
-            ) : (
-                '—'
-            ),
-    },
-];
-
-/** Detalle de un grupo: informacion, horarios, Meet y alumnos (segun GrupoPolicy). */
+/** Detalle de un grupo (grupos/show): informacion, estado, alumnos o temario segun GrupoPolicy. */
 export function GrupoPage() {
     const { id = '' } = useParams();
     const navegar = useNavigate();
-    const { datos: grupo, cargando, error } = useConsulta(() => cursosApi.grupo(id), [id]);
+    const ubicacion = useLocation();
+    const [enviando, setEnviando] = useState(false);
+    const { datos: grupo, cargando, error, recargar } = useConsulta(() => cursosApi.grupo(id), [id]);
 
-    if (cargando) {
+    /** Como el redirect()->back()->with('exito', ...) de la vista original. */
+    const avisar = (flash: EstadoFlash) => {
+        navegar(ubicacion.pathname, { replace: true, state: flash });
+        recargar();
+    };
+
+    const cambiarEstado = async (estado: string) => {
+        setEnviando(true);
+        try {
+            avisar({ exito: await cursosApi.cambiarEstadoGrupo(Number(id), estado) });
+        } catch (e) {
+            avisar({ error: mensajeDelServidor(e) });
+        } finally {
+            setEnviando(false);
+        }
+    };
+
+    const eliminar = async () => {
+        setEnviando(true);
+        try {
+            navegar('/grupos', { state: { exito: await cursosApi.eliminarGrupo(Number(id)) } });
+        } catch (e) {
+            avisar({ error: mensajeDelServidor(e) });
+            setEnviando(false);
+        }
+    };
+
+    if (cargando && !grupo) {
         return <Cargando />;
     }
 
     if (error || !grupo) {
-        return (
-            <div className="space-y-4">
-                <Alerta tipo="peligro">{error ?? 'No encontramos el grupo.'}</Alerta>
-                <Boton variante="secundario" onClick={() => navegar('/mis-cursos')}>
-                    Volver a mis cursos
-                </Boton>
-            </div>
-        );
+        return <Alerta tipo="peligro">{error ?? 'No encontramos el grupo.'}</Alerta>;
     }
+
+    const { admin } = grupo;
 
     return (
         <>
-            <EncabezadoPagina
-                titulo={grupo.nombre}
-                descripcion={grupo.categoria}
-                acciones={
-                    <div className="flex flex-wrap gap-2">
-                        {grupo.puede_registrar_notas && (
-                            <Link to={`/grupos/${grupo.id}/notas`} className="inline-flex items-center rounded-tema bg-primario px-4 py-2 font-semibold text-primario-texto hover:opacity-90">
-                                Registrar notas
+            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-start mb-3">
+                <div>
+                    <h2 className="text-unexo mb-0">{grupo.nombre}</h2>
+                    <span className={`badge text-bg-${grupo.estado_color}`}>{grupo.estado_etiqueta}</span>
+                    <span className="text-secondary ms-2">{grupo.cohorte ?? 'Módulo suelto'}</span>
+                </div>
+                <div className="d-flex flex-wrap gap-2">
+                    {grupo.puede_registrar_notas && (
+                        <Link to={`/grupos/${grupo.id}/notas`} className="btn btn-unexo">
+                            Registrar notas
+                        </Link>
+                    )}
+                    {admin ? (
+                        <>
+                            {admin.admite_inscripciones && (
+                                <Link to={`/matriculas/nueva?grupo=${grupo.id}`} className="btn btn-outline-success">
+                                    Inscribir alumno
+                                </Link>
+                            )}
+                            <Link to={`/grupos/${grupo.id}/editar`} className="btn btn-outline-primary">
+                                Editar
                             </Link>
-                        )}
-                        <Boton variante="secundario" onClick={() => navegar(-1)}>
+                            <Link to="/grupos" className="btn btn-outline-secondary">
+                                Volver
+                            </Link>
+                        </>
+                    ) : (
+                        <Link to="/" className="btn btn-outline-secondary">
                             Volver
-                        </Boton>
+                        </Link>
+                    )}
+                </div>
+            </div>
+
+            <div className="row g-3">
+                <div className="col-lg-5">
+                    <div className="card shadow-sm mb-3">
+                        <div className="card-header bg-white fw-semibold">Información</div>
+                        <div className="card-body">
+                            <dl className="row mb-0 small">
+                                <dt className="col-5 text-secondary">Módulo</dt>
+                                <dd className="col-7">
+                                    {grupo.modulo.nombre} ({grupo.modulo.horas}h)
+                                </dd>
+
+                                <dt className="col-5 text-secondary">Docente</dt>
+                                <dd className="col-7">{grupo.docente ?? 'Sin asignar'}</dd>
+
+                                <dt className="col-5 text-secondary">Fechas</dt>
+                                <dd className="col-7">
+                                    {fechaDmy(grupo.fecha_inicio)} al {fechaDmy(grupo.fecha_fin)}
+                                </dd>
+
+                                <dt className="col-5 text-secondary">Horario</dt>
+                                <dd className="col-7">
+                                    {grupo.horarios.length === 0
+                                        ? 'Sin horario'
+                                        : grupo.horarios.map((horario) => (
+                                              <div key={`${horario.dia}-${horario.hora_inicio}`}>
+                                                  {horario.dia} {horario.hora_inicio} - {horario.hora_fin}
+                                              </div>
+                                          ))}
+                                </dd>
+
+                                <dt className="col-5 text-secondary">Inscritos</dt>
+                                <dd className="col-7">
+                                    <span className={`badge text-bg-${grupo.alcanzo_cupo_minimo ? 'success' : 'warning'}`}>{grupo.indicador_cupo}</span>
+                                    {grupo.cupo_maximo ? <span className="text-secondary"> (max. {grupo.cupo_maximo})</span> : null}
+                                </dd>
+
+                                <dt className="col-5 text-secondary">Requisitos</dt>
+                                <dd className="col-7">{grupo.modulo.requisitos || 'Ninguno'}</dd>
+
+                                <dt className="col-5 text-secondary">Enlace de Meet</dt>
+                                <dd className="col-7">
+                                    {/* RN 3.9: solo docente del grupo, admin y alumnos con matricula activa. */}
+                                    {grupo.puede_ver_meet && grupo.enlace_meet ? (
+                                        <a href={grupo.enlace_meet} target="_blank" rel="noopener" className="text-break">
+                                            {grupo.enlace_meet}
+                                        </a>
+                                    ) : grupo.puede_ver_meet ? (
+                                        <span className="text-secondary">Sin registrar</span>
+                                    ) : (
+                                        <span className="text-secondary">Disponible con tu matrícula activa</span>
+                                    )}
+                                </dd>
+                            </dl>
+                        </div>
                     </div>
-                }
-            />
 
-            <div className="grid gap-4 lg:grid-cols-5">
-                <div className="space-y-4 lg:col-span-2">
-                    <Tarjeta titulo="Información" acciones={<Insignia tono="primario">{grupo.estado_etiqueta}</Insignia>}>
-                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                            <dt className="text-texto-suave">Módulo</dt>
-                            <dd>
-                                {grupo.modulo.nombre} ({grupo.modulo.codigo}, {grupo.modulo.horas} h)
-                            </dd>
-                            <dt className="text-texto-suave">Docente</dt>
-                            <dd>{grupo.docente ?? 'Sin asignar'}</dd>
-                            <dt className="text-texto-suave">Fechas</dt>
-                            <dd>
-                                {formatearFecha(grupo.fecha_inicio)} al {formatearFecha(grupo.fecha_fin)}
-                            </dd>
-                            <dt className="text-texto-suave">Inscritos</dt>
-                            <dd>
-                                {grupo.inscritos}
-                                {grupo.cupo_maximo ? ` de ${grupo.cupo_maximo}` : ''}
-                            </dd>
-                            <dt className="text-texto-suave">Requisitos</dt>
-                            <dd>{grupo.modulo.requisitos || 'Ninguno'}</dd>
-                            <dt className="text-texto-suave">Meet</dt>
-                            <dd className="break-all">
-                                {grupo.puede_ver_meet && grupo.enlace_meet ? (
-                                    <a href={grupo.enlace_meet} target="_blank" rel="noopener noreferrer" className="text-primario hover:underline">
-                                        {grupo.enlace_meet}
-                                    </a>
-                                ) : grupo.puede_ver_meet ? (
-                                    <span className="text-texto-suave">Sin registrar</span>
-                                ) : (
-                                    <span className="text-texto-suave">Disponible con tu matrícula activa</span>
-                                )}
-                            </dd>
-                        </dl>
-                    </Tarjeta>
+                    {admin && (
+                        <>
+                            <div className="card shadow-sm mb-3">
+                                <div className="card-header bg-white fw-semibold">Estado del grupo</div>
+                                <div className="card-body">
+                                    {admin.transiciones.length === 0 ? (
+                                        <span className="text-secondary small">No hay transiciones disponibles.</span>
+                                    ) : (
+                                        admin.transiciones.map((destino) => (
+                                            <span key={destino.valor} className="d-inline">
+                                                <button type="button" className={`btn btn-sm btn-outline-${destino.color} mb-1`} disabled={enviando} onClick={() => void cambiarEstado(destino.valor)}>
+                                                    Pasar a {destino.etiqueta}
+                                                </button>{' '}
+                                            </span>
+                                        ))
+                                    )}
 
-                    <Tarjeta titulo="Horario">
-                        {grupo.horarios.length === 0 ? (
-                            <p className="text-texto-suave">Sin horario definido.</p>
-                        ) : (
-                            <ul className="space-y-1 text-sm">
-                                {grupo.horarios.map((h) => (
-                                    <li key={`${h.dia}-${h.hora_inicio}`} className="flex justify-between gap-2">
-                                        <span className="font-semibold">{h.dia}</span>
-                                        <span>
-                                            {h.hora_inicio} – {h.hora_fin}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Tarjeta>
+                                    {admin.faltantes_para_habilitar.length > 0 && (
+                                        <p className="small text-secondary mt-2 mb-0">Para habilitar: {admin.faltantes_para_habilitar.join('; ')}.</p>
+                                    )}
+                                </div>
+                            </div>
 
-                    {grupo.mi_matricula && (
-                        <Tarjeta titulo="Mi matrícula">
-                            <p>
-                                Estado: <strong>{grupo.mi_matricula.estado_etiqueta}</strong>
-                            </p>
-                            <p>
-                                Nota final:{' '}
-                                <strong>
-                                    {grupo.mi_matricula.nota_final !== null ? `${grupo.mi_matricula.nota_final} · ${grupo.mi_matricula.resultado_etiqueta}` : 'Todavía sin nota'}
-                                </strong>
-                            </p>
-                            <p className="mt-1 text-sm text-texto-suave">Se aprueba con {grupo.nota_minima} o más.</p>
-                        </Tarjeta>
+                            {admin.puede_eliminarse && (
+                                <button type="button" className="btn btn-sm btn-outline-danger w-100" disabled={enviando} onClick={() => void eliminar()}>
+                                    Eliminar grupo (sin inscritos)
+                                </button>
+                            )}
+                        </>
                     )}
                 </div>
 
-                <div className="lg:col-span-3">
+                <div className="col-lg-7">
                     {grupo.puede_ver_alumnos ? (
-                        <Tarjeta titulo={`Alumnos (${grupo.alumnos.length})`}>
-                            <Tabla columnas={columnas} filas={grupo.alumnos} clave={(a) => a.matricula_id} vacio="Todavía no hay alumnos inscritos." />
-                        </Tarjeta>
+                        <div className="card shadow-sm">
+                            <div className="card-header bg-white fw-semibold">Alumnos ({grupo.alumnos.length})</div>
+                            <div className="table-responsive">
+                                <table className="table tabla-compacta align-middle mb-0">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th>Alumno</th>
+                                            <th>Estado</th>
+                                            <th className="text-end">Nota</th>
+                                            {admin && <th className="text-end">Acciones</th>}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {grupo.alumnos.map((alumno) => (
+                                            <tr key={alumno.matricula_id}>
+                                                <td>
+                                                    <div className="fw-semibold">{alumno.nombre_completo}</div>
+                                                    <div className="small text-secondary">
+                                                        {alumno.documento} &middot; {alumno.origen_etiqueta}
+                                                    </div>
+                                                    {alumno.motivo_retiro && <div className="small text-secondary">Motivo: {alumno.motivo_retiro}</div>}
+                                                </td>
+                                                <td>
+                                                    <span className={`badge text-bg-${alumno.estado_color}`}>{alumno.estado_etiqueta}</span>
+                                                </td>
+                                                <td className="text-end">
+                                                    {alumno.nota_final ?? '--'}{' '}
+                                                    {alumno.resultado && <span className={`badge text-bg-${alumno.resultado_color}`}>{alumno.resultado_etiqueta}</span>}
+                                                </td>
+                                                {admin && (
+                                                    <td className="text-end">
+                                                        <AccionesMatricula matriculaId={alumno.matricula_id} acciones={alumno.acciones} alternativas={admin.alternativas} alTerminar={avisar} />
+                                                    </td>
+                                                )}
+                                            </tr>
+                                        ))}
+                                        {grupo.alumnos.length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className="text-center text-secondary py-4">
+                                                    Todavía no hay alumnos inscritos.
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     ) : (
-                        <Tarjeta titulo="Alumnos">
-                            <p className="text-texto-suave">La lista de alumnos solo la ven el docente del grupo y la administración.</p>
-                        </Tarjeta>
+                        <div className="card shadow-sm">
+                            <div className="card-body">
+                                <h6 className="text-unexo">Temario</h6>
+                                <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>
+                                    {grupo.modulo.temario || 'Sin temario registrado.'}
+                                </p>
+                            </div>
+                        </div>
                     )}
                 </div>
             </div>

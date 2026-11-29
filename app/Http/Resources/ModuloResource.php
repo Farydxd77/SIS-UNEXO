@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\EstadoComercial;
+use App\Models\Grupo;
 use App\Models\Modulo;
 use App\Models\Programa;
 use Illuminate\Http\Request;
@@ -32,8 +33,9 @@ class ModuloResource extends JsonResource
             'se_oferta_por_separado' => (bool) $this->se_oferta_por_separado,
             'estado_comercial' => $this->estado_comercial->value,
             'estado_etiqueta' => $this->estado_comercial->etiqueta(),
+            'estado_color' => $this->estado_comercial->color(),
             'transiciones' => array_map(
-                fn (EstadoComercial $estado) => ['valor' => $estado->value, 'etiqueta' => $estado->etiqueta()],
+                fn (EstadoComercial $estado) => ['valor' => $estado->value, 'etiqueta' => $estado->etiqueta(), 'color' => $estado->color()],
                 $this->estado_comercial->transicionesPermitidas(),
             ),
             'datos_faltantes' => $this->datosFaltantes(),
@@ -49,6 +51,16 @@ class ModuloResource extends JsonResource
                 'estado_comercial' => $programa->estado_comercial->value,
                 'estado_etiqueta' => $programa->estado_comercial->etiqueta(),
                 'orden' => $programa->pivot->orden,
+            ])->values()),
+            'grupos' => $this->whenLoaded('grupos', fn () => $this->grupos->map(fn (Grupo $grupo) => [
+                'id' => $grupo->id,
+                'version' => $grupo->version,
+                'estado_etiqueta' => $grupo->estado->etiqueta(),
+                'estado_color' => $grupo->estado->color(),
+                'fecha_inicio' => $grupo->fecha_inicio?->format('d/m/Y'),
+                'fecha_fin' => $grupo->fecha_fin?->format('d/m/Y'),
+                'docente' => $grupo->docente?->nombre_completo,
+                'horario' => $grupo->relationLoaded('horarios') ? $grupo->resumenHorario() : '',
             ])->values()),
         ];
     }

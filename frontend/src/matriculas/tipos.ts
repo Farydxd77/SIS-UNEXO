@@ -9,11 +9,15 @@ export interface MatriculaGestion {
     id: number;
     estado: EstadoMatricula;
     estado_etiqueta: string;
+    estado_descripcion: string;
+    estado_color: string;
     origen: 'api' | 'manual';
     origen_etiqueta: string;
+    crm_lead_id: string | null;
     nota_final: number | null;
     resultado: 'aprobado' | 'reprobado' | null;
     resultado_etiqueta: string | null;
+    resultado_color: string | null;
     motivo_retiro: string | null;
     creada_el: string | null;
     programa_completo: boolean;
@@ -43,6 +47,7 @@ export interface FiltrosMatriculas {
 export interface GrupoAbierto {
     id: number;
     nombre: string;
+    modulo: string;
     cohorte: string | null;
     estado_etiqueta: string;
     fecha_inicio: string | null;
@@ -57,6 +62,9 @@ export interface CohorteAbierta {
     nombre: string;
     programa: string;
     fecha_inicio: string | null;
+    cantidad_grupos: number;
+    /** { modulo: requisitos } (un arreglo vacio si la cohorte no tiene grupos). */
+    requisitos: Record<string, string | null> | [];
     modulos: string[];
 }
 
@@ -76,11 +84,13 @@ export interface PersonaEncontrada {
     rol: string | null;
 }
 
-export interface GrupoAlternativo {
+export interface PersonaPorDocumento {
     id: number;
-    nombre: string;
-    fecha_inicio: string | null;
-    cupos_disponibles: number | null;
+    nombre_completo: string;
+    documento: string;
+    email: string;
+    activo: boolean;
+    es_estudiante: boolean;
 }
 
 export interface DatosInscripcion {

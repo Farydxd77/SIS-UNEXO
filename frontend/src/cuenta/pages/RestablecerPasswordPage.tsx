@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alerta, Boton, Campo } from '@/components';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alerta } from '@/components';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
 import { hayErrores, reglas, validar, type Errores } from '@/lib/validacion';
 import { cuentaApi, erroresPasswordNueva } from '@/cuenta/api';
-import { MarcoPublico } from '@/cuenta/components/MarcoPublico';
 
 interface Formulario extends Record<string, string> {
     email: string;
@@ -13,8 +12,8 @@ interface Formulario extends Record<string, string> {
 }
 
 /**
- * Contraseña nueva desde el enlace del correo (publica).
- * Ruta sugerida: /password/restablecer/:token?email=...
+ * Contraseña nueva desde el enlace del correo (publica):
+ * mismo diseno que auth/password-restablecer.blade.php.
  */
 export function RestablecerPasswordPage() {
     const { token = '' } = useParams();
@@ -52,53 +51,100 @@ export function RestablecerPasswordPage() {
         }
     };
 
+    const error = (nombre: keyof Formulario) =>
+        errores[nombre] && (
+            <div id={`${nombre}-error`} className="invalid-feedback">
+                {errores[nombre]}
+            </div>
+        );
+
+    const atributosDeError = (nombre: keyof Formulario) => ({
+        'aria-invalid': Boolean(errores[nombre]),
+        'aria-describedby': errores[nombre] ? `${nombre}-error` : undefined,
+    });
+
     return (
-        <MarcoPublico titulo="Crea una contraseña nueva">
-            <form onSubmit={alEnviar} noValidate className="space-y-5">
-                {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
+        <div className="row justify-content-center py-lg-4">
+            <div className="col-sm-10 col-md-7 col-lg-5 col-xl-4">
+                <div className="card p-3 p-md-4">
+                    <div className="text-center mb-4">
+                        <span className="logo-unexo">
+                            <i className="bi bi-mortarboard-fill birrete" />
+                            <span className="marca" style={{ fontSize: '2.2rem' }}>
+                                unexo
+                            </span>
+                        </span>
+                        <h1 className="mt-3 mb-1" style={{ fontSize: '1.6rem' }}>
+                            Crear contraseña nueva
+                        </h1>
+                    </div>
 
-                <Campo
-                    etiqueta="Correo"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    value={datos.email}
-                    error={errores.email}
-                    onChange={(e) => setDatos({ ...datos, email: e.target.value })}
-                />
-                <Campo
-                    etiqueta="Nueva contraseña"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    ayuda="Mínimo 8 caracteres."
-                    value={datos.password}
-                    error={errores.password}
-                    onChange={(e) => setDatos({ ...datos, password: e.target.value })}
-                />
-                <Campo
-                    etiqueta="Repite la nueva contraseña"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={datos.password_confirmation}
-                    error={errores.password_confirmation}
-                    onChange={(e) => setDatos({ ...datos, password_confirmation: e.target.value })}
-                />
+                    {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
-                <Boton type="submit" cargando={enviando} disabled={!token} className="w-full">
-                    Guardar contraseña
-                </Boton>
+                    <form onSubmit={alEnviar} noValidate>
+                        <div className="mb-3">
+                            <label htmlFor="email" className="form-label">
+                                Correo
+                            </label>
+                            <input
+                                type="email"
+                                className={`form-control ${errores.email ? 'is-invalid' : ''}`}
+                                id="email"
+                                name="email"
+                                autoComplete="username"
+                                value={datos.email}
+                                onChange={(e) => setDatos({ ...datos, email: e.target.value })}
+                                {...atributosDeError('email')}
+                                required
+                            />
+                            {error('email')}
+                        </div>
 
-                <p className="flex flex-wrap justify-between gap-2 text-sm">
-                    <Link to="/password/olvidada" className="font-semibold text-primario hover:underline">
-                        Pedir otro enlace
-                    </Link>
-                    <Link to="/login" className="font-semibold text-primario hover:underline">
-                        Iniciar sesión
-                    </Link>
-                </p>
-            </form>
-        </MarcoPublico>
+                        <div className="mb-3">
+                            <label htmlFor="password" className="form-label">
+                                Nueva contraseña
+                            </label>
+                            <input
+                                type="password"
+                                className={`form-control ${errores.password ? 'is-invalid' : ''}`}
+                                id="password"
+                                name="password"
+                                autoComplete="new-password"
+                                value={datos.password}
+                                onChange={(e) => setDatos({ ...datos, password: e.target.value })}
+                                {...atributosDeError('password')}
+                                required
+                                autoFocus
+                            />
+                            {error('password')}
+                            <div className="form-text">Mínimo 8 caracteres.</div>
+                        </div>
+
+                        <div className="mb-3">
+                            <label htmlFor="password_confirmation" className="form-label">
+                                Repetir la nueva
+                            </label>
+                            <input
+                                type="password"
+                                className={`form-control ${errores.password_confirmation ? 'is-invalid' : ''}`}
+                                id="password_confirmation"
+                                name="password_confirmation"
+                                autoComplete="new-password"
+                                value={datos.password_confirmation}
+                                onChange={(e) => setDatos({ ...datos, password_confirmation: e.target.value })}
+                                {...atributosDeError('password_confirmation')}
+                                required
+                            />
+                            {error('password_confirmation')}
+                        </div>
+
+                        <button type="submit" className="btn btn-primary btn-lg w-100" disabled={enviando || !token}>
+                            {enviando && <span className="spinner-border spinner-border-sm me-2" aria-hidden />}
+                            Guardar contraseña
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
     );
 }

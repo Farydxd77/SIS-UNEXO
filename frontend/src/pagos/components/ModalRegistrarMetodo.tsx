@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alerta, Boton, Campo, Modal, Selector } from '@/components';
+import { Alerta, Boton, Campo, Modal } from '@/components';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
 import { hayErrores, reglas, validar, type Errores } from '@/lib/validacion';
 import { misPagosApi } from '../api';
@@ -18,10 +18,10 @@ interface Formulario extends Record<string, string> {
 
 const vacio: Formulario = { tipo: 'tarjeta', alias: '', numero: '', titular: '', vencimiento: '', cvv: '', predeterminado: '' };
 
-const tipos = [
-    { valor: 'tarjeta', texto: 'Tarjeta de crédito o débito' },
-    { valor: 'qr_simple', texto: 'QR Simple' },
-    { valor: 'transferencia', texto: 'Transferencia bancaria' },
+const tipos: { valor: TipoMetodo; texto: string; icono: string }[] = [
+    { valor: 'tarjeta', texto: 'Tarjeta de crédito o débito', icono: 'bi-credit-card-2-front' },
+    { valor: 'qr_simple', texto: 'QR Simple', icono: 'bi-qr-code' },
+    { valor: 'transferencia', texto: 'Transferencia bancaria', icono: 'bi-bank' },
 ];
 
 interface Props {
@@ -105,7 +105,7 @@ export function ModalRegistrarMetodo({ abierto, alCerrar, alGuardar }: Props) {
             alCerrar={cerrar}
             pie={
                 <>
-                    <Boton type="button" variante="secundario" onClick={cerrar}>
+                    <Boton type="button" variante="contorno" onClick={cerrar}>
                         Cancelar
                     </Boton>
                     <Boton type="submit" form="form-metodo-pago" cargando={enviando}>
@@ -114,19 +114,36 @@ export function ModalRegistrarMetodo({ abierto, alCerrar, alGuardar }: Props) {
                 </>
             }
         >
-            <form id="form-metodo-pago" onSubmit={alEnviar} noValidate className="space-y-4">
+            <form id="form-metodo-pago" onSubmit={alEnviar} noValidate>
                 {errorGeneral && <Alerta tipo="peligro">{errorGeneral}</Alerta>}
 
-                <Selector
-                    etiqueta="Tipo"
-                    required
-                    opciones={tipos}
-                    value={datos.tipo}
-                    onChange={(e) => {
-                        setDatos({ ...datos, tipo: e.target.value as TipoMetodo });
-                        setErrores({});
-                    }}
-                />
+                <fieldset className="mb-3">
+                    <legend className="form-label">
+                        Tipo <span className="text-danger">*</span>
+                    </legend>
+                    <div className="d-flex flex-wrap gap-2">
+                        {tipos.map((tipo) => (
+                            <div key={tipo.valor}>
+                                <input
+                                    type="radio"
+                                    className="btn-check"
+                                    name="tipo-metodo"
+                                    id={`tipo-metodo-${tipo.valor}`}
+                                    autoComplete="off"
+                                    checked={datos.tipo === tipo.valor}
+                                    onChange={() => {
+                                        setDatos({ ...datos, tipo: tipo.valor });
+                                        setErrores({});
+                                    }}
+                                />
+                                <label className="btn btn-outline-secondary btn-sm" htmlFor={`tipo-metodo-${tipo.valor}`}>
+                                    <i className={`bi ${tipo.icono} me-1`} aria-hidden />
+                                    {tipo.texto}
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                </fieldset>
 
                 {esTarjeta && (
                     <>
@@ -149,8 +166,9 @@ export function ModalRegistrarMetodo({ abierto, alCerrar, alGuardar }: Props) {
                             error={errores.titular}
                             onChange={(e) => setDatos({ ...datos, titular: e.target.value })}
                         />
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="row">
                             <Campo
+                                className="col-6 mb-3"
                                 etiqueta="Vencimiento"
                                 inputMode="numeric"
                                 autoComplete="cc-exp"
@@ -165,6 +183,7 @@ export function ModalRegistrarMetodo({ abierto, alCerrar, alGuardar }: Props) {
                                 }}
                             />
                             <Campo
+                                className="col-6 mb-3"
                                 etiqueta="CVV"
                                 type="password"
                                 inputMode="numeric"
@@ -189,18 +208,16 @@ export function ModalRegistrarMetodo({ abierto, alCerrar, alGuardar }: Props) {
                     onChange={(e) => setDatos({ ...datos, alias: e.target.value })}
                 />
 
-                <label className="flex items-center gap-2 text-sm">
-                    <input
-                        type="checkbox"
-                        checked={datos.predeterminado === '1'}
-                        onChange={(e) => setDatos({ ...datos, predeterminado: e.target.checked ? '1' : '' })}
-                        className="size-4 accent-primario"
-                    />
-                    Usar como método predeterminado
-                </label>
+                <Campo
+                    type="checkbox"
+                    etiqueta="Usar como método predeterminado"
+                    checked={datos.predeterminado === '1'}
+                    onChange={(e) => setDatos({ ...datos, predeterminado: e.target.checked ? '1' : '' })}
+                />
 
                 {esTarjeta && (
-                    <p className="text-xs text-texto-suave">
+                    <p className="form-text mb-0">
+                        <i className="bi bi-shield-lock me-1" aria-hidden />
                         Pasarela simulada: solo guardamos la marca y los últimos 4 dígitos. Tarjetas de prueba: 4111 1111 1111 1111 (aprobada) y 4000 0000 0000
                         0002 (fondos insuficientes).
                     </p>

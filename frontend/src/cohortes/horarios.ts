@@ -2,16 +2,18 @@ import type { FilaHorario, Horario } from './tipos';
 
 let contador = 0;
 
-/** Clave estable para cada fila (React necesita una key que no sea el indice). */
-export function filaVacia(): FilaHorario {
+/**
+ * Fila nueva de horario, como la plantilla de las vistas Blade:
+ * el primer dia de la lista, de 19:00 a 21:00.
+ */
+export function filaNueva(dia: number | string = 1): FilaHorario {
     contador += 1;
-    return { clave: `fila-${contador}`, dia_semana: '', hora_inicio: '', hora_fin: '' };
+    return { clave: `fila-${contador}`, dia_semana: String(dia), hora_inicio: '19:00', hora_fin: '21:00' };
 }
 
 export function filasDesde(horarios: Horario[] | undefined): FilaHorario[] {
     return (horarios ?? []).map((horario) => ({
-        ...filaVacia(),
-        dia_semana: String(horario.dia_semana),
+        ...filaNueva(horario.dia_semana),
         hora_inicio: horario.hora_inicio.slice(0, 5),
         hora_fin: horario.hora_fin.slice(0, 5),
     }));
@@ -43,10 +45,15 @@ export function validarHorarios(filas: FilaHorario[], prefijo = 'horarios'): Rec
     return errores;
 }
 
-export function resumenHorarios(horarios: Horario[] | undefined): string {
-    if (!horarios || horarios.length === 0) {
-        return 'Sin horario';
+/**
+ * "AAAA-MM-DD" a "dd/mm/AAAA" (o "dd/mm/aa" con anioCorto), como
+ * ->format('d/m/Y') y ->format('d/m/y') en las vistas Blade.
+ */
+export function fechaCorta(valor: string | null, anioCorto = false): string {
+    if (!valor) {
+        return '';
     }
 
-    return horarios.map((h) => `${(h.dia ?? '').slice(0, 3)} ${h.hora_inicio}-${h.hora_fin}`).join(', ');
+    const [anio, mes, dia] = valor.slice(0, 10).split('-');
+    return `${dia}/${mes}/${anioCorto ? anio.slice(2) : anio}`;
 }

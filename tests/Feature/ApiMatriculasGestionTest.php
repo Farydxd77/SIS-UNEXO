@@ -80,7 +80,8 @@ class ApiMatriculasGestionTest extends TestCase
             'acepto_requisitos' => true,
         ])
             ->assertCreated()
-            ->assertJsonPath('estudiante.documento', '99887766');
+            ->assertJsonPath('estudiante.documento', '99887766')
+            ->assertJsonPath('message', fn (string $mensaje) => str_contains($mensaje, 'Se creó su cuenta con la contraseña temporal: '));
 
         $ana = User::where('documento', '99887766')->firstOrFail();
         $this->assertTrue($ana->esEstudiante());
@@ -212,6 +213,38 @@ class ApiMatriculasGestionTest extends TestCase
         $this->getJson('/api/v1/matriculas/opciones')
             ->assertOk()
             ->assertJsonCount(1, 'grupos_abiertos')
-            ->assertJsonPath('grupos_abiertos.0.id', $abierto->id);
+            ->assertJsonPath('grupos_abiertos.0.id', $abierto->id)
+            ->assertJsonPath('grupos_abiertos.0.modulo', $abierto->modulo->nombre);
+    }
+
+    public function test_busca_la_persona_por_documento_exacto(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $docente = $this->crearUsuarioConRol(User::ROL_DOCENTE, ['documento' => '7788990']);
+
+        $this->getJson('/api/v1/matriculas/persona?documento=7788990')
+            ->assertOk()
+            ->assertJsonPath('data.id', $docente->id)
+            ->assertJsonPath('data.es_estudiante', false)
+            ->assertJsonPath('data.activo', true);
+
+        $this->getJson('/api/v1/matriculas/persona?documento=778899')
+            ->assertOk()
+            ->assertJsonPath('data', null);
+
+        $this->getJson('/api/v1/matriculas/persona')
+            ->assertJsonValidationErrors(['documento' => 'Escribe el documento de la persona.']);
+    }
+
+    public function test_la_lista_trae_el_color_y_la_descripcion_del_estado(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        Matricula::factory()->create(['crm_lead_id' => 'LEAD-1']);
+
+        $this->getJson('/api/v1/matriculas')
+            ->assertOk()
+            ->assertJsonPath('data.0.estado_color', EstadoMatricula::Reservada->color())
+            ->assertJsonPath('data.0.estado_descripcion', EstadoMatricula::Reservada->descripcion())
+            ->assertJsonPath('data.0.crm_lead_id', 'LEAD-1');
     }
 }

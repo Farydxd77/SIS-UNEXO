@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EstadoComercial;
+use App\Models\Grupo;
 use App\Models\Modulo;
 use App\Models\Programa;
 use App\Models\User;
@@ -124,6 +125,22 @@ class ApiModulosTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.programas.0.id', $programa->id)
             ->assertJsonPath('data.programas_count', 1);
+    }
+
+    public function test_muestra_los_grupos_abiertos_del_modulo(): void
+    {
+        $this->actuarComo(User::ROL_ADMINISTRADOR);
+        $modulo = Modulo::factory()->create();
+        Grupo::factory()->for($modulo)->create(['version' => 3]);
+
+        $this->getJson("/api/v1/modulos/{$modulo->id}")
+            ->assertOk()
+            ->assertJsonPath('data.grupos.0.version', 3)
+            ->assertJsonPath('data.grupos.0.estado_etiqueta', 'Planificado')
+            ->assertJsonPath('data.grupos.0.fecha_inicio', '01/03/2027')
+            ->assertJsonPath('data.grupos.0.fecha_fin', '28/03/2027')
+            ->assertJsonPath('data.grupos.0.docente', null)
+            ->assertJsonPath('data.grupos.0.horario', '');
     }
 
     public function test_un_modulo_completo_se_abre(): void

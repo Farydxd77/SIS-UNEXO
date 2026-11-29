@@ -56,14 +56,17 @@ export function PestanaPlanes({ metodos, alPagar }: Props) {
     }
 
     return (
-        <div className="space-y-4">
+        <>
             {error && <Alerta tipo="peligro">{error}</Alerta>}
             {resultado && <ResultadoPago pago={resultado} />}
 
             {planes?.length === 0 && (
-                <Tarjeta>
-                    <p className="py-4 text-center text-texto-suave">No tienes planes de pago. La administración los crea a pedido.</p>
-                </Tarjeta>
+                <div className="card">
+                    <div className="card-body text-center text-secondary py-5">
+                        <i className="bi bi-calendar-x fs-2 d-block mb-2" aria-hidden />
+                        No tienes planes de pago. La administración los crea a pedido.
+                    </div>
+                </div>
             )}
 
             {planes?.map((plan) => {
@@ -73,39 +76,49 @@ export function PestanaPlanes({ metodos, alPagar }: Props) {
                 return (
                     <Tarjeta
                         key={plan.id}
+                        className="mb-4"
+                        sinRelleno
                         titulo={plan.concepto}
                         acciones={<Insignia tono={estadoPlan[plan.estado].tono}>{estadoPlan[plan.estado].texto}</Insignia>}
                     >
-                        <div className="mb-4 space-y-2">
-                            <p className="text-sm text-texto-suave">
-                                {plan.cantidad_cuotas} cuotas mensuales · Pagado {formatearMoneda(plan.monto_pagado ?? 0)} de{' '}
-                                {formatearMoneda(plan.monto_total)}
-                            </p>
+                        <div className="card-body">
+                            <div className="d-flex flex-wrap justify-content-between gap-2 small text-secondary mb-2">
+                                <span>
+                                    <i className="bi bi-calendar3 me-1" aria-hidden />
+                                    {plan.cantidad_cuotas} cuota(s) mensual(es) &middot; desde {formatearFecha(plan.fecha_inicio)}
+                                </span>
+                                <span>
+                                    Pagado <strong className="text-unexo">{formatearMoneda(plan.monto_pagado ?? 0)}</strong> de {formatearMoneda(plan.monto_total)}
+                                </span>
+                            </div>
                             <div
+                                className="progress"
                                 role="progressbar"
                                 aria-valuenow={avance}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
                                 aria-label={`Avance del plan: ${avance}%`}
-                                className="h-2 overflow-hidden rounded-full bg-superficie-2"
                             >
-                                <div className="h-full bg-exito" style={{ width: `${avance}%` }} />
+                                <div className="progress-bar" style={{ width: `${avance}%` }} />
                             </div>
+                            {siguiente && !metodos?.length && (
+                                <div className="small text-danger mt-2">
+                                    <i className="bi bi-exclamation-triangle me-1" aria-hidden />
+                                    Registra un método de pago para pagar tus cuotas.
+                                </div>
+                            )}
                         </div>
 
                         <CuotasDelPlan
                             cuotas={plan.cuotas}
                             accion={(cuota) =>
                                 siguiente?.id === cuota.id ? (
-                                    <Boton className="px-3 py-1 text-sm" onClick={() => abrir(plan, cuota)} disabled={!metodos?.length}>
+                                    <Boton tamano="sm" icono="bi-cash-coin" onClick={() => abrir(plan, cuota)} disabled={!metodos?.length}>
                                         Pagar cuota
                                     </Boton>
                                 ) : null
                             }
                         />
-                        {siguiente && !metodos?.length && (
-                            <p className="mt-2 text-sm text-aviso">Registra un método de pago para pagar tus cuotas.</p>
-                        )}
                     </Tarjeta>
                 );
             })}
@@ -116,34 +129,45 @@ export function PestanaPlanes({ metodos, alPagar }: Props) {
                 alCerrar={() => setAPagar(null)}
                 pie={
                     <>
-                        <Boton variante="secundario" onClick={() => setAPagar(null)} disabled={enviando}>
+                        <Boton variante="contorno" onClick={() => setAPagar(null)} disabled={enviando}>
                             Cancelar
                         </Boton>
-                        <Boton onClick={pagar} cargando={enviando}>
+                        <Boton icono="bi-lock" onClick={pagar} cargando={enviando}>
                             Pagar {aPagar && formatearMoneda(aPagar.cuota.monto)}
                         </Boton>
                     </>
                 }
             >
                 {aPagar && (
-                    <div className="space-y-4">
+                    <>
                         {errorPago && <Alerta tipo="peligro">{errorPago}</Alerta>}
-                        <p>
-                            {aPagar.plan.concepto}: cuota <strong>{aPagar.cuota.numero}</strong> de {aPagar.plan.cantidad_cuotas}, vence el{' '}
-                            {formatearFecha(aPagar.cuota.fecha_vencimiento)}{' '}
-                            <Insignia tono={estadoCuota[aPagar.cuota.estado].tono}>{estadoCuota[aPagar.cuota.estado].texto}</Insignia>
-                        </p>
+                        <dl className="row mb-3">
+                            <dt className="col-sm-4 text-secondary">Plan</dt>
+                            <dd className="col-sm-8">{aPagar.plan.concepto}</dd>
+                            <dt className="col-sm-4 text-secondary">Cuota</dt>
+                            <dd className="col-sm-8">
+                                {aPagar.cuota.numero} de {aPagar.plan.cantidad_cuotas}
+                            </dd>
+                            <dt className="col-sm-4 text-secondary">Vence</dt>
+                            <dd className="col-sm-8">
+                                {formatearFecha(aPagar.cuota.fecha_vencimiento)}{' '}
+                                <Insignia tono={estadoCuota[aPagar.cuota.estado].tono}>{estadoCuota[aPagar.cuota.estado].texto}</Insignia>
+                            </dd>
+                            <dt className="col-sm-4 text-secondary">Monto</dt>
+                            <dd className="col-sm-8 mb-0 fw-semibold">{formatearMoneda(aPagar.cuota.monto)}</dd>
+                        </dl>
                         <Selector
+                            className="mb-0"
                             etiqueta="Método de pago"
                             required
-                            vacio="Elige un método"
+                            vacio="-- Elige un método --"
                             opciones={(metodos ?? []).map((m) => ({ valor: m.id, texto: m.descripcion }))}
                             value={metodoId}
                             onChange={(e) => setMetodoId(e.target.value)}
                         />
-                    </div>
+                    </>
                 )}
             </Modal>
-        </div>
+        </>
     );
 }

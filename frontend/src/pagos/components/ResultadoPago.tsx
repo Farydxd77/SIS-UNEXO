@@ -6,32 +6,21 @@ export function ResultadoPago({ pago }: { pago: Pago }) {
     const aprobado = pago.estado === 'aprobado';
 
     return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`rounded-tema border-l-4 bg-superficie-2 p-4 ${aprobado ? 'border-exito' : 'border-peligro'}`}
-        >
-            <p className={`text-lg font-bold ${aprobado ? 'text-exito' : 'text-peligro'}`}>
-                {aprobado ? '✓ Pago aprobado' : '✕ Pago rechazado'}
-            </p>
-            {!aprobado && pago.mensaje && <p className="text-texto">{pago.mensaje}</p>}
-            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                    <dt className="inline text-texto-suave">Concepto: </dt>
-                    <dd className="inline">{pago.concepto}</dd>
-                </div>
-                <div>
-                    <dt className="inline text-texto-suave">Monto: </dt>
-                    <dd className="inline font-semibold">{formatearMoneda(pago.monto)}</dd>
-                </div>
-                <div>
-                    <dt className="inline text-texto-suave">Método: </dt>
-                    <dd className="inline">{pago.metodo?.descripcion}</dd>
-                </div>
-                <div>
-                    <dt className="inline text-texto-suave">Código: </dt>
-                    <dd className="inline font-mono">{pago.codigo_transaccion}</dd>
-                </div>
+        <div role="status" aria-live="polite" className={`alert ${aprobado ? 'alert-success' : 'alert-danger'}`}>
+            <div className="fw-semibold mb-1">
+                <i className={`bi ${aprobado ? 'bi-check-circle' : 'bi-x-circle'} me-2`} aria-hidden />
+                {aprobado ? 'Pago aprobado' : 'Pago rechazado'}
+            </div>
+            {!aprobado && pago.mensaje && <div className="mb-2">{pago.mensaje}</div>}
+            <dl className="row small mb-0">
+                <dt className="col-sm-3 fw-normal">Concepto</dt>
+                <dd className="col-sm-9 mb-1">{pago.concepto}</dd>
+                <dt className="col-sm-3 fw-normal">Monto</dt>
+                <dd className="col-sm-9 mb-1 fw-semibold">{formatearMoneda(pago.monto)}</dd>
+                <dt className="col-sm-3 fw-normal">Método</dt>
+                <dd className="col-sm-9 mb-1">{pago.metodo?.descripcion ?? '--'}</dd>
+                <dt className="col-sm-3 fw-normal">Código</dt>
+                <dd className="col-sm-9 mb-0 font-monospace">{pago.codigo_transaccion}</dd>
             </dl>
         </div>
     );

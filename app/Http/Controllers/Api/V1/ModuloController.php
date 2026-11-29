@@ -116,6 +116,8 @@ class ModuloController extends Controller
 
     private function detalle(Modulo $modulo): ModuloResource
     {
-        return new ModuloResource($modulo->refresh()->load('programas')->loadCount(['grupos', 'programas']));
+        return new ModuloResource($modulo->refresh()
+            ->load(['programas', 'grupos.docente', 'grupos.horarios'])
+            ->loadCount(['grupos', 'programas']));
     }
 }

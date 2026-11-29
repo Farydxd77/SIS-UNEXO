@@ -7,7 +7,7 @@ interface ConMensaje<T> {
     message: string;
 }
 
-/** Convierte el formulario (un solo rol en un select) al formato del Form Request. */
+/** Convierte el formulario (un solo rol elegido con radios) al formato del Form Request. */
 function cuerpoUsuario(datos: DatosUsuario) {
     return {
         name: datos.name,
@@ -30,6 +30,11 @@ export const usuariosApi = {
         return data;
     },
 
+    async obtener(id: number): Promise<UsuarioAdmin> {
+        const { data } = await api.get<{ data: UsuarioAdmin }>(`/usuarios/${id}`);
+        return data.data;
+    },
+
     async crear(datos: DatosUsuario): Promise<ConMensaje<UsuarioAdmin>> {
         const { data } = await api.post<ConMensaje<UsuarioAdmin>>('/usuarios', cuerpoUsuario(datos));
         return data;
@@ -44,16 +49,21 @@ export const usuariosApi = {
         const { data } = await api.post<ConMensaje<UsuarioAdmin>>(`/usuarios/${id}/${activar ? 'activar' : 'desactivar'}`);
         return data;
     },
-
-    async restablecerPassword(id: number): Promise<{ message: string; password_temporal: string }> {
-        const { data } = await api.post<{ message: string; password_temporal: string }>(`/usuarios/${id}/restablecer-password`);
-        return data;
-    },
 };
 
 export const rolesApi = {
     async opciones(): Promise<OpcionRol[]> {
         const { data } = await api.get<{ data: OpcionRol[] }>('/roles/opciones');
+        return data.data;
+    },
+
+    async listar(): Promise<Rol[]> {
+        const { data } = await api.get<{ data: Rol[] }>('/roles');
+        return data.data;
+    },
+
+    async obtener(id: number): Promise<Rol> {
+        const { data } = await api.get<{ data: Rol }>(`/roles/${id}`);
         return data.data;
     },
 
@@ -76,5 +86,4 @@ export const rolesApi = {
         const { data } = await api.delete<{ message: string }>(`/roles/${id}`);
         return data;
     },
-
 };
