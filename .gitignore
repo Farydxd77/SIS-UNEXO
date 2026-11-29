@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Documentacion de trabajo del grupo (no va al repositorio)
+/docs-t/
