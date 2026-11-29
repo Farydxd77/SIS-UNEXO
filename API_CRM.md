@@ -12,10 +12,10 @@ Integración entre el CRM y la plataforma académica. Son dos endpoints:
 ## Base URL y autenticación
 
 ```
-https://TU-APP.onrender.com
+https://www.tecnoweb.org.bo/inf513/grupo06sc/proyecto2
 ```
 
-> Reemplazar por el `APP_URL` real del servicio en Render.
+> Servidor de la materia (tecnoweb), grupo 06sc. Todas las rutas de abajo van después de esta base.
 
 Headers recomendados en todas las llamadas:
 
@@ -39,7 +39,7 @@ El token se genera en el servidor con `php artisan crm:token` y debe pertenecer 
 No lleva body. Devuelve solo lo que está abierto. No incluye docente ni enlace de Meet.
 
 ```
-GET https://TU-APP.onrender.com/api/v1/catalogo
+GET https://www.tecnoweb.org.bo/inf513/grupo06sc/proyecto2/api/v1/catalogo
 Accept: application/json
 ```
 
@@ -143,7 +143,7 @@ Accept: application/json
 ## 2. Matrícula — `POST /api/v1/matriculas`
 
 ```
-POST https://TU-APP.onrender.com/api/v1/matriculas
+POST https://www.tecnoweb.org.bo/inf513/grupo06sc/proyecto2/api/v1/matriculas
 Content-Type: application/json
 Accept: application/json
 ```
@@ -154,7 +154,7 @@ Accept: application/json
 
 | Campo | Obligatorio | Tipo | Notas |
 |---|---|---|---|
-| `crm_lead_id` | sí | string (máx. 100) | Id del lead en el CRM. Evita procesar dos veces el mismo lead |
+| `crm_lead_id` | sí | string (máx. 100) | Id del lead en el CRM. El mismo lead puede inscribirse en **varios cursos distintos**, pero no dos veces en el mismo |
 | `documento` | sí | string (máx. 30) | Con este dato se busca a la persona |
 | `tipo` | sí | `"grupo"` \| `"cohorte"` | `grupo` = módulo suelto, `cohorte` = programa completo |
 | `grupo_id` | si `tipo = grupo` | integer | Id de un grupo del catálogo |
@@ -166,6 +166,17 @@ Accept: application/json
 | `telefono` | solo si el documento **no existe** | string (máx. 30) | Teléfono |
 
 Si la persona ya existe (mismo `documento`), se reutiliza y no hace falta enviar sus datos.
+
+### Un lead en varios cursos
+
+Una persona puede cursar varios programas o módulos a la vez (por ejemplo, el programa de Análisis de Datos los lunes, miércoles y viernes, y un módulo suelto de Seguridad los martes y jueves). Se envía un `POST` por cada curso, **con el mismo `crm_lead_id`**:
+
+| Envío | Resultado |
+|---|---|
+| `LEAD-50` + `cohorte_id: 1` (Análisis de Datos) | `201` inscrito |
+| `LEAD-50` + `grupo_id: 9` (módulo suelto, otros días) | `201` inscrito |
+| `LEAD-50` + `cohorte_id: 1` otra vez | `422` "El lead LEAD-50 del CRM ya está inscrito en ese curso." (evita duplicados si el CRM reintenta) |
+| `LEAD-50` + un curso que **se dicta a la misma hora** que otro que ya cursa | `422` "… choca en horario con …, que ya cursa." |
 
 ### Ejemplo A — Módulo suelto, persona nueva
 
@@ -198,7 +209,7 @@ Si la persona ya existe (mismo `documento`), se reutiliza y no hace falta enviar
 ### Ejemplo con cURL
 
 ```bash
-curl -X POST https://TU-APP.onrender.com/api/v1/matriculas \
+curl -X POST https://www.tecnoweb.org.bo/inf513/grupo06sc/proyecto2/api/v1/matriculas \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -d '{
@@ -275,7 +286,7 @@ Mensajes de validación posibles:
 | `name` / `apellidos` / `email` / `telefono` | La persona no esta registrada: el … es obligatorio. |
 | `email` | El correo no tiene un formato valido. / Ese correo ya pertenece a otro usuario con distinto documento. |
 
-**`422` — regla de negocio** (por ejemplo: grupo lleno, fuera de convocatoria o lead ya procesado):
+**`422` — regla de negocio** (por ejemplo: grupo lleno, fuera de convocatoria, el lead ya está inscrito en ese curso o el horario choca con otro curso que ya cursa):
 
 ```json
 { "message": "Texto con el motivo del rechazo" }
