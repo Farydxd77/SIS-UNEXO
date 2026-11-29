@@ -27,9 +27,9 @@
     <script>
         (function () {
             try {
-                var p = JSON.parse(localStorage.getItem('unexo.preferencias') || '{}');
+                var p = JSON.parse(localStorage.getItem('unexo.preferencias.v2') || '{}');
                 var h = new Date().getHours();
-                var modo = p.modo === 'auto' || !p.modo ? (h >= 7 && h < 19 ? 'claro' : 'oscuro') : p.modo;
+                var modo = p.modo === 'auto' ? (h >= 7 && h < 19 ? 'claro' : 'oscuro') : (p.modo || 'claro');
                 var r = document.documentElement;
                 r.dataset.tema = p.tema || 'adultos';
                 r.dataset.modo = modo;

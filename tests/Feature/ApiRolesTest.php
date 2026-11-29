@@ -104,7 +104,8 @@ class ApiRolesTest extends TestCase
         $this->assertEqualsCanonicalizing(['pagos.gestionar', 'pagos.propios'], array_column($pagos['permisos'], 'clave'));
 
         $roles = collect($respuesta->json('roles'))->keyBy('nombre');
-        $this->assertCount(count(config('acceso.permisos')), $roles[User::ROL_ADMINISTRADOR]['permisos']);
+        $this->assertContains('usuarios.gestionar', $roles[User::ROL_ADMINISTRADOR]['permisos']);
+        $this->assertNotContains('pagos.propios', $roles[User::ROL_ADMINISTRADOR]['permisos']);
         $this->assertContains('notas.registrar', $roles[User::ROL_DOCENTE]['permisos']);
         $this->assertNotContains('usuarios.gestionar', $roles[User::ROL_DOCENTE]['permisos']);
     }

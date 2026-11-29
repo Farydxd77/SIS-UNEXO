@@ -59,5 +59,5 @@ export function borrarToken(): void {
 
 export const CLAVES = {
     token: 'unexo.token',
-    preferencias: 'unexo.preferencias',
+    preferencias: 'unexo.preferencias.v2',
 } as const;

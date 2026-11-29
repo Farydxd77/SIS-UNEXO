@@ -34,10 +34,11 @@ return [
     ],
 
     /*
-    | Matriz de acceso: nombre del rol => permisos. '*' = todos.
+    | Matriz de acceso: nombre del rol => permisos ('*' = todos).
     */
     'roles' => [
-        'administrador' => '*',
+        // Todo menos pagos.propios: el administrador no paga cursos, los gestiona.
+        'administrador' => ['oferta.ver', 'cursos.ver', 'cuenta.gestionar', 'notas.registrar', 'pagos.gestionar', 'usuarios.gestionar', 'roles.gestionar', 'catalogo.gestionar', 'cohortes.gestionar', 'matriculas.gestionar', 'analitica.ver', 'bitacora.ver'],
         'docente' => ['oferta.ver', 'cursos.ver', 'cuenta.gestionar', 'notas.registrar'],
         'estudiante' => ['oferta.ver', 'cursos.ver', 'cuenta.gestionar', 'pagos.propios'],
     ],

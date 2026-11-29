@@ -24,7 +24,7 @@ export const ESCALA_MAXIMA = 150;
 
 const POR_DEFECTO: Preferencias = {
     tema: 'adultos',
-    modo: 'auto',
+    modo: 'claro',
     altoContraste: false,
     escalaFuente: 100,
 };
