@@ -41,8 +41,8 @@ services:
       DB_DATABASE: proyecto
       DB_USERNAME: proyecto
       DB_PASSWORD: secret
-      SESSION_DRIVER: database
-      CACHE_STORE: database
+      SESSION_DRIVER: file
+      CACHE_STORE: file
       QUEUE_CONNECTION: sync
 
 volumes:
