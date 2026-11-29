@@ -27,6 +27,17 @@ Route::get('/', [InicioController::class, 'index'])->name('inicio');
 
 /*
 |--------------------------------------------------------------------------
+| Frontend React (SPA)
+|--------------------------------------------------------------------------
+| Laravel solo entrega el HTML base; React Router resuelve la ruta en el
+| navegador y todos los datos llegan por la API REST (/api/v1).
+*/
+Route::view('/app/{ruta?}', 'spa')
+    ->where('ruta', '.*')
+    ->name('spa');
+
+/*
+|--------------------------------------------------------------------------
 | Autenticacion
 |--------------------------------------------------------------------------
 | La ruta DEBE llamarse 'login': es el nombre al que el middleware auth

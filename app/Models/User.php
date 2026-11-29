@@ -40,6 +40,9 @@ class User extends Authenticatable
 
     public const ROL_ESTUDIANTE = 'estudiante';
 
+    /** @var array<int, string>|null Permisos ya consultados en esta peticion. */
+    protected ?array $clavesPermisoCache = null;
+
     protected function casts(): array
     {
         return [
@@ -112,6 +115,25 @@ class User extends Authenticatable
         }
 
         return false;
+    }
+
+    /**
+     * Claves de permiso de todos los roles del usuario (matriz RBAC).
+     *
+     * @return array<int, string>
+     */
+    public function clavesPermiso(): array
+    {
+        return $this->clavesPermisoCache ??= Permiso::query()
+            ->whereHas('roles.usuarios', fn (Builder $q) => $q->whereKey($this->getKey()))
+            ->orderBy('clave')
+            ->pluck('clave')
+            ->all();
+    }
+
+    public function tienePermiso(string $clave): bool
+    {
+        return in_array($clave, $this->clavesPermiso(), true);
     }
 
     public function esAdministrador(): bool

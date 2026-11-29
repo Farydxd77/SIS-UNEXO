@@ -1,0 +1,196 @@
+@import 'tailwindcss';
+
+/*
+|--------------------------------------------------------------------------
+| Identidad visual unificada
+|--------------------------------------------------------------------------
+| Los componentes NUNCA usan colores fijos: usan estos tokens (bg-fondo,
+| text-texto, bg-primario...). Cada tema solo redefine las variables.
+|
+|   data-tema      = ninos | jovenes | adultos     (segmento de usuario)
+|   data-modo      = claro | oscuro                (dia / noche)
+|   data-contraste = normal | alto                 (accesibilidad WCAG)
+|   font-size del <html> en %                      (escalado tipografico)
+*/
+@theme inline {
+    --color-fondo: var(--fondo);
+    --color-superficie: var(--superficie);
+    --color-superficie-2: var(--superficie-2);
+    --color-borde: var(--borde);
+    --color-texto: var(--texto);
+    --color-texto-suave: var(--texto-suave);
+    --color-primario: var(--primario);
+    --color-primario-texto: var(--primario-texto);
+    --color-acento: var(--acento);
+    --color-exito: var(--exito);
+    --color-peligro: var(--peligro);
+    --color-aviso: var(--aviso);
+    --radius-tema: var(--radio);
+    --font-tema: var(--fuente);
+}
+
+/* ---------- Adultos (por defecto): sobrio, institucional ---------- */
+:root,
+[data-tema='adultos'] {
+    --fuente: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --radio: 0.5rem;
+    --fondo: #f4f6fa;
+    --superficie: #ffffff;
+    --superficie-2: #eef1f6;
+    --borde: #d6dce6;
+    --texto: #1b2433;
+    --texto-suave: #5a6577;
+    --primario: #1f4e8c;
+    --primario-texto: #ffffff;
+    --acento: #c8962b;
+    --exito: #1e7a46;
+    --peligro: #b42318;
+    --aviso: #9a6700;
+}
+
+[data-tema='adultos'][data-modo='oscuro'] {
+    --fondo: #0f141c;
+    --superficie: #172030;
+    --superficie-2: #1e293b;
+    --borde: #2c3a52;
+    --texto: #e6ebf2;
+    --texto-suave: #9aa6b8;
+    --primario: #6ea3e8;
+    --primario-texto: #0b1220;
+    --acento: #e2b65a;
+    --exito: #4cc282;
+    --peligro: #f07167;
+    --aviso: #e8b84a;
+}
+
+/* ---------- Jovenes: vibrante, moderno ---------- */
+[data-tema='jovenes'] {
+    --fuente: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --radio: 0.875rem;
+    --fondo: #f6f3ff;
+    --superficie: #ffffff;
+    --superficie-2: #efe9ff;
+    --borde: #ddd3fb;
+    --texto: #1d1537;
+    --texto-suave: #5e5480;
+    --primario: #6d28d9;
+    --primario-texto: #ffffff;
+    --acento: #db2777;
+    --exito: #0f8a5f;
+    --peligro: #c81e3a;
+    --aviso: #a15c00;
+}
+
+[data-tema='jovenes'][data-modo='oscuro'] {
+    --fondo: #120d22;
+    --superficie: #1c1533;
+    --superficie-2: #261d45;
+    --borde: #3a2e66;
+    --texto: #eee9ff;
+    --texto-suave: #b2a8d6;
+    --primario: #a78bfa;
+    --primario-texto: #140c2b;
+    --acento: #f472b6;
+    --exito: #34d399;
+    --peligro: #fb7185;
+    --aviso: #fbbf24;
+}
+
+/* ---------- Ninos: colores calidos, formas redondeadas, letra grande ---------- */
+[data-tema='ninos'] {
+    --fuente: 'Nunito', ui-rounded, system-ui, sans-serif;
+    --radio: 1.25rem;
+    --fondo: #fff8e7;
+    --superficie: #ffffff;
+    --superficie-2: #fff0c7;
+    --borde: #f3d98b;
+    --texto: #2b2118;
+    --texto-suave: #6b5a45;
+    --primario: #0b7a75;
+    --primario-texto: #ffffff;
+    --acento: #e4572e;
+    --exito: #2f8f2f;
+    --peligro: #c62828;
+    --aviso: #9c6500;
+}
+
+[data-tema='ninos'][data-modo='oscuro'] {
+    --fondo: #1a1408;
+    --superficie: #261e0e;
+    --superficie-2: #332812;
+    --borde: #4d3d1c;
+    --texto: #fff4dc;
+    --texto-suave: #d6c29a;
+    --primario: #4fd1c5;
+    --primario-texto: #06201e;
+    --acento: #ff8a5c;
+    --exito: #7bd67b;
+    --peligro: #ff7a7a;
+    --aviso: #ffcc4d;
+}
+
+/* ---------- Alto contraste (se suma a cualquier tema) ---------- */
+[data-contraste='alto'] {
+    --fondo: #ffffff;
+    --superficie: #ffffff;
+    --superficie-2: #f0f0f0;
+    --borde: #000000;
+    --texto: #000000;
+    --texto-suave: #1a1a1a;
+    --primario: #0000b3;
+    --primario-texto: #ffffff;
+    --acento: #8a3b00;
+    --exito: #005a00;
+    --peligro: #a00000;
+    --aviso: #5c3d00;
+}
+
+[data-contraste='alto'][data-modo='oscuro'] {
+    --fondo: #000000;
+    --superficie: #000000;
+    --superficie-2: #141414;
+    --borde: #ffffff;
+    --texto: #ffffff;
+    --texto-suave: #f0f0f0;
+    --primario: #ffff00;
+    --primario-texto: #000000;
+    --acento: #00ffff;
+    --exito: #00ff66;
+    --peligro: #ff6666;
+    --aviso: #ffd000;
+}
+
+[data-contraste='alto'] a {
+    text-decoration: underline;
+}
+
+html {
+    color-scheme: light;
+}
+
+html[data-modo='oscuro'] {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: var(--fuente);
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+/* Foco siempre visible para navegar con teclado. */
+:focus-visible {
+    outline: 3px solid var(--acento);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}

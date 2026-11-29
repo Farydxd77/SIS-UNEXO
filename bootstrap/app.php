@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\ForzarCambioPassword;
+use App\Http\Middleware\RegistrarAccesoBitacora;
+use App\Http\Middleware\VerificarPermiso;
 use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,7 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'rol' => VerificarRol::class,
             'password.cambiada' => ForzarCambioPassword::class,
+            'permiso' => VerificarPermiso::class,
         ]);
+
+        // Bitacora: cada peticion a la API queda registrada con IP y codigo HTTP.
+        $middleware->api(append: [RegistrarAccesoBitacora::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

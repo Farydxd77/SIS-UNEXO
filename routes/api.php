@@ -1,31 +1,45 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BitacoraController;
 use App\Http\Controllers\Api\V1\CatalogoController;
 use App\Http\Controllers\Api\V1\MatriculaController;
+use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\VisitaController;
 use App\Http\Middleware\AccesoApiCrm;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Rutas de la API
+| API REST v1 (capa de logica de negocio)
 |--------------------------------------------------------------------------
-| Llevan el prefijo /api automaticamente y son stateless (sin sesion ni CSRF).
-*/
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
-/*
-|--------------------------------------------------------------------------
-| Integracion con el CRM (v1)
-|--------------------------------------------------------------------------
-| Por ahora abierta (CRM_API_REQUIERE_TOKEN=false en el .env). Con la
-| variable en true exige el token Bearer de "php artisan crm:token".
+| Llevan el prefijo /api automaticamente y son stateless (token Sanctum).
+| Cada feature tiene su archivo en routes/api/: todas sus rutas quedan
+| dentro de prefix('v1') + auth:sanctum, y se protegen con 'permiso:clave'
+| segun la matriz RBAC (database/seeders/PermisoSeeder.php).
 */
 Route::prefix('v1')->group(function () {
-    // Lo que el CRM puede vender: programas, cohortes y grupos abiertos.
+    /*
+    |----------------------------------------------------------------------
+    | Publico
+    |----------------------------------------------------------------------
+    */
+    Route::post('auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('api.v1.auth.login');
+
+    // Contador del footer: tambien cuenta la pantalla de login.
+    Route::post('visitas', [VisitaController::class, 'store'])
+        ->middleware('throttle:120,1')
+        ->name('api.v1.visitas.store');
+
+    /*
+    |----------------------------------------------------------------------
+    | Integracion con el CRM
+    |----------------------------------------------------------------------
+    | Por ahora abierta (CRM_API_REQUIERE_TOKEN=false en el .env). Con la
+    | variable en true exige el token Bearer de "php artisan crm:token".
+    */
     Route::get('catalogo', [CatalogoController::class, 'index'])
         ->middleware(AccesoApiCrm::class.':catalogo:leer')
         ->name('api.v1.catalogo.index');
@@ -33,4 +47,26 @@ Route::prefix('v1')->group(function () {
     Route::post('matriculas', [MatriculaController::class, 'store'])
         ->middleware(AccesoApiCrm::class.':matriculas:crear')
         ->name('api.v1.matriculas.store');
+
+    /*
+    |----------------------------------------------------------------------
+    | Con sesion (token Sanctum)
+    |----------------------------------------------------------------------
+    */
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('auth/yo', [AuthController::class, 'yo'])->name('api.v1.auth.yo');
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
+
+        // Menu dinamico desde la base segun los permisos del rol.
+        Route::get('menu', MenuController::class)->name('api.v1.menu');
+
+        Route::middleware('permiso:bitacora.ver')->group(function () {
+            Route::get('bitacora', [BitacoraController::class, 'index'])->name('api.v1.bitacora.index');
+            Route::get('bitacora/resumen', [BitacoraController::class, 'resumen'])->name('api.v1.bitacora.resumen');
+        });
+
+        foreach (['usuarios', 'catalogo', 'cohortes', 'academico', 'pagos', 'analitica'] as $feature) {
+            require __DIR__."/api/{$feature}.php";
+        }
+    });
 });

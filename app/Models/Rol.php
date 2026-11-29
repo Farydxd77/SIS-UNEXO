@@ -17,6 +17,12 @@ class Rol extends Model
         return $this->belongsToMany(User::class, 'rol_user', 'rol_id', 'user_id');
     }
 
+    /** Matriz de acceso: permisos concedidos a este rol. */
+    public function permisos(): BelongsToMany
+    {
+        return $this->belongsToMany(Permiso::class, 'rol_permiso', 'rol_id', 'permiso_id');
+    }
+
     public function etiqueta(): string
     {
         return ucfirst($this->nombre);
