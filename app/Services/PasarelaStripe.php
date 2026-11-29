@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ReglaDeNegocioException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -72,7 +73,8 @@ class PasarelaStripe
             return $peticion(Http::withToken((string) config('services.stripe.secret'))->timeout(20))
                 ->throw()
                 ->json();
-        } catch (RequestException $e) {
+        } catch (RequestException|ConnectionException $e) {
+            // Stripe respondio con error o no se pudo conectar (red, certificados...).
             report($e);
 
             throw new ReglaDeNegocioException('La pasarela de pago no respondió correctamente. Inténtalo de nuevo en unos minutos.');

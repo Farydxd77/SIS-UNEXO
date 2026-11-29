@@ -11,6 +11,7 @@ use App\Models\Modulo;
 use App\Models\Pago;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreaUsuariosConRol;
@@ -47,6 +48,20 @@ class ApiInscripcionEnLineaTest extends TestCase
         $this->assertSame(0, Matricula::count());
         // Stripe cobra en centavos: 350 Bs = 35000.
         Http::assertSent(fn ($peticion) => str_contains(urldecode($peticion->body()), 'line_items[0][price_data][unit_amount]=35000'));
+    }
+
+    public function test_si_no_se_puede_conectar_con_stripe_responde_en_espanol_y_no_deja_el_pago_pendiente(): void
+    {
+        $this->configurarStripe();
+        Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem'));
+        $this->actuarComo(User::ROL_ESTUDIANTE);
+
+        $this->postJson('/api/v1/inscripcion-en-linea', ['tipo' => 'grupo', 'id' => $this->grupoSuelto()->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'La pasarela de pago no respondió correctamente. Inténtalo de nuevo en unos minutos.');
+
+        $this->assertSame(EstadoPago::Rechazado, Pago::sole()->estado);
+        $this->assertSame(0, Matricula::count());
     }
 
     public function test_al_volver_de_stripe_con_el_pago_hecho_queda_matriculado_una_sola_vez(): void

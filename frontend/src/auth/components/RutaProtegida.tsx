@@ -19,7 +19,8 @@ export function RutaProtegida({ permisos = [] }: { permisos?: string[] }) {
     }
 
     if (estado === 'invitado') {
-        return <Navigate to="/login" replace state={{ desde: ubicacion.pathname }} />;
+        // Con la consulta incluida: al volver de Stripe se conserva ?session_id=...
+        return <Navigate to="/login" replace state={{ desde: `${ubicacion.pathname}${ubicacion.search}` }} />;
     }
 
     // RN 1.7: con el cambio de contraseña pendiente solo puede ir a cambiarla.
