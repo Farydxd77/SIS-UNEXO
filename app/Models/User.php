@@ -121,15 +121,21 @@ class User extends Authenticatable
      */
     public function clavesPermiso(): array
     {
-        if ($this->rol_id === null) {
-            return [];
-        }
+        return $this->clavesPermisoCache ??= self::permisosDelRol($this->rol?->nombre);
+    }
 
-        return $this->clavesPermisoCache ??= Permiso::query()
-            ->whereHas('roles', fn (Builder $q) => $q->whereKey($this->rol_id))
-            ->orderBy('clave')
-            ->pluck('clave')
-            ->all();
+    /**
+     * Matriz de acceso definida en config/acceso.php.
+     *
+     * @return array<int, string>
+     */
+    public static function permisosDelRol(?string $rol): array
+    {
+        $asignados = $rol === null ? [] : config("acceso.roles.{$rol}", []);
+        $claves = $asignados === '*' ? array_keys(config('acceso.permisos')) : $asignados;
+        sort($claves);
+
+        return $claves;
     }
 
     public function tienePermiso(string $clave): bool

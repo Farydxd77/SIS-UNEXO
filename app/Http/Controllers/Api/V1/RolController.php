@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\SincronizarPermisosRequest;
 use App\Http\Requests\StoreRolRequest;
 use App\Http\Requests\UpdateRolRequest;
-use App\Http\Resources\PermisoResource;
 use App\Http\Resources\RolResource;
-use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Roles y matriz de control de acceso (permiso roles.gestionar).
+ * Roles (permiso roles.gestionar). La matriz de acceso esta en config/acceso.php.
  */
 class RolController extends Controller
 {
@@ -65,7 +62,7 @@ class RolController extends Controller
      */
     public function show(Rol $rol): RolResource
     {
-        return new RolResource($rol->loadCount('usuarios')->load('permisos:permisos.id'));
+        return new RolResource($rol->loadCount('usuarios'));
     }
 
     /**
@@ -99,54 +96,29 @@ class RolController extends Controller
         }
 
         $nombre = $rol->nombre;
-        $rol->permisos()->detach();
         $rol->delete();
 
         return response()->json(['message' => "Rol \"{$nombre}\" eliminado."]);
     }
 
     /**
-     * GET /api/v1/roles/matriz - Permisos agrupados por recurso y permisos de cada rol.
+     * GET /api/v1/roles/matriz - Matriz de acceso (solo lectura): permisos
+     * agrupados por recurso y las claves que tiene cada rol, segun
+     * config/acceso.php.
      */
     public function matriz(): JsonResponse
     {
-        $recursos = Permiso::orderBy('recurso')->orderBy('clave')->get()
+        $recursos = collect(config('acceso.permisos'))
+            ->map(fn (array $permiso, string $clave) => ['clave' => $clave, 'nombre' => $permiso[0], 'recurso' => $permiso[1]])
             ->groupBy('recurso')
-            ->map(fn ($permisos, string $recurso) => [
-                'recurso' => $recurso,
-                'permisos' => PermisoResource::collection($permisos->values())->resolve(),
-            ])
+            ->map(fn ($permisos, string $recurso) => ['recurso' => $recurso, 'permisos' => $permisos->values()])
             ->values();
 
-        $roles = Rol::with('permisos:permisos.id')->withCount('usuarios')->orderBy('nombre')->get();
+        $roles = Rol::withCount('usuarios')->orderBy('nombre')->get();
 
         return response()->json([
             'recursos' => $recursos,
             'roles' => RolResource::collection($roles)->resolve(),
         ]);
-    }
-
-    /**
-     * PUT /api/v1/roles/{rol}/permisos - Sincroniza la fila del rol en la matriz.
-     */
-    public function sincronizarPermisos(SincronizarPermisosRequest $request, Rol $rol): RolResource
-    {
-        $ids = array_map('intval', $request->validated('permisos', []));
-
-        // Sin esto nadie podria volver a abrir la matriz: el sistema quedaria bloqueado.
-        if ($rol->nombre === User::ROL_ADMINISTRADOR) {
-            $idGestionRoles = Permiso::where('clave', 'roles.gestionar')->value('id');
-
-            if ($idGestionRoles && ! in_array($idGestionRoles, $ids, true)) {
-                throw ValidationException::withMessages([
-                    'permisos' => 'El rol administrador debe conservar el permiso "Gestionar roles y la matriz de permisos" para no bloquear el sistema.',
-                ]);
-            }
-        }
-
-        $rol->permisos()->sync($ids);
-
-        return (new RolResource($rol->load('permisos:permisos.id')->loadCount('usuarios')))
-            ->additional(['message' => "Permisos del rol \"{$rol->nombre}\" actualizados."]);
     }
 }

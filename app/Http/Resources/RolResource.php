@@ -24,7 +24,7 @@ class RolResource extends JsonResource
             'descripcion' => $this->descripcion,
             'es_sistema' => in_array($this->nombre, RolController::ROLES_DEL_SISTEMA, true),
             'usuarios_count' => $this->whenCounted('usuarios'),
-            'permisos' => $this->whenLoaded('permisos', fn () => $this->permisos->pluck('id')->values()->all()),
+            'permisos' => $this->clavesPermiso(),
         ];
     }
 }

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['nombre', 'descripcion'])]
@@ -19,10 +18,14 @@ class Rol extends Model
         return $this->hasMany(User::class);
     }
 
-    /** Matriz de acceso: permisos concedidos a este rol. */
-    public function permisos(): BelongsToMany
+    /**
+     * Permisos de este rol segun config/acceso.php.
+     *
+     * @return array<int, string>
+     */
+    public function clavesPermiso(): array
     {
-        return $this->belongsToMany(Permiso::class, 'rol_permiso', 'rol_id', 'permiso_id');
+        return User::permisosDelRol($this->nombre);
     }
 
     public function etiqueta(): string

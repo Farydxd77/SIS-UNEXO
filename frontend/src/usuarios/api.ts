@@ -77,8 +77,4 @@ export const rolesApi = {
         return data;
     },
 
-    async sincronizarPermisos(id: number, permisos: number[]): Promise<ConMensaje<Rol>> {
-        const { data } = await api.put<ConMensaje<Rol>>(`/roles/${id}/permisos`, { permisos });
-        return data;
-    },
 };

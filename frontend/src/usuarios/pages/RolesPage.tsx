@@ -87,7 +87,7 @@ export function RolesPage() {
         <>
             <EncabezadoPagina
                 titulo="Roles y permisos"
-                descripcion="Roles del sistema y matriz de control de acceso."
+                descripcion="Roles del sistema y lo que puede hacer cada uno."
                 acciones={<Boton onClick={() => abrirFormulario(null)}>Nuevo rol</Boton>}
             />
 
@@ -104,7 +104,7 @@ export function RolesPage() {
                         <Tabla columnas={columnas} filas={matriz.roles} clave={(rol) => rol.id} vacio="No hay roles registrados." />
                     </Tarjeta>
 
-                    <MatrizPermisos matriz={matriz} alGuardar={recargar} />
+                    <MatrizPermisos matriz={matriz} />
                 </div>
             )}
 

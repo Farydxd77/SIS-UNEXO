@@ -4,12 +4,12 @@ namespace Tests\Concerns;
 
 use App\Models\Rol;
 use App\Models\User;
-use Database\Seeders\PermisoSeeder;
+use Database\Seeders\RolSeeder;
 use Laravel\Sanctum\Sanctum;
 
 /**
- * Helpers para tests de la API: siembra la matriz RBAC real
- * (PermisoSeeder) y autentica usuarios por token Sanctum.
+ * Helpers para tests de la API: crea los roles (RolSeeder) y autentica
+ * usuarios por token Sanctum. Los permisos salen de config/acceso.php.
  */
 trait CreaUsuariosConRol
 {
@@ -18,8 +18,8 @@ trait CreaUsuariosConRol
      */
     protected function crearUsuarioConRol(string $rol, array $atributos = []): User
     {
-        if (! Rol::where('nombre', User::ROL_ADMINISTRADOR)->whereHas('permisos')->exists()) {
-            $this->seed(PermisoSeeder::class);
+        if (! Rol::where('nombre', $rol)->exists()) {
+            $this->seed(RolSeeder::class);
         }
 
         $usuario = User::factory()->create($atributos);

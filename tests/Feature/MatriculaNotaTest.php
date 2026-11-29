@@ -15,7 +15,6 @@ use App\Models\Matricula;
 use App\Models\Modulo;
 use App\Models\Rol;
 use App\Models\User;
-use Database\Seeders\PermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
@@ -55,9 +54,6 @@ class MatriculaNotaTest extends TestCase
 
         $this->alumno = User::factory()->create();
         $this->alumno->update(['rol_id' => $this->rolEstudiante->id]);
-
-        // Matriz RBAC: el administrador necesita matriculas.gestionar para la API.
-        $this->seed(PermisoSeeder::class);
     }
 
     /*

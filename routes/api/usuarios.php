@@ -36,5 +36,4 @@ Route::middleware('permiso:roles.gestionar')->group(function () {
     Route::get('roles/{rol}', [RolController::class, 'show'])->whereNumber('rol')->name('api.v1.roles.show');
     Route::put('roles/{rol}', [RolController::class, 'update'])->whereNumber('rol')->name('api.v1.roles.update');
     Route::delete('roles/{rol}', [RolController::class, 'destroy'])->whereNumber('rol')->name('api.v1.roles.destroy');
-    Route::put('roles/{rol}/permisos', [RolController::class, 'sincronizarPermisos'])->whereNumber('rol')->name('api.v1.roles.permisos');
 });

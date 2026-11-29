@@ -1,5 +1,5 @@
 /**
- * Contratos de la API de usuarios, roles y matriz de permisos.
+ * Contratos de la API de usuarios, roles y matriz de acceso.
  */
 export interface RolResumen {
     id: number;
@@ -53,8 +53,8 @@ export interface Rol {
     descripcion: string | null;
     es_sistema: boolean;
     usuarios_count?: number;
-    /** Ids de permisos (solo en la matriz). */
-    permisos?: number[];
+    /** Claves de permiso del rol (config/acceso.php). */
+    permisos?: string[];
 }
 
 export interface DatosRol extends Record<string, string> {
@@ -63,14 +63,12 @@ export interface DatosRol extends Record<string, string> {
 }
 
 export interface Permiso {
-    id: number;
     clave: string;
     nombre: string;
     recurso: string;
-    descripcion: string | null;
 }
 
 export interface Matriz {
     recursos: { recurso: string; permisos: Permiso[] }[];
-    roles: (Rol & { permisos: number[] })[];
+    roles: (Rol & { permisos: string[] })[];
 }

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,7 +9,7 @@ use Tests\Concerns\CreaUsuariosConRol;
 use Tests\TestCase;
 
 /**
- * API de roles y matriz de acceso (permiso roles.gestionar).
+ * API de roles (permiso roles.gestionar) y matriz de acceso de config/acceso.php.
  */
 class ApiRolesTest extends TestCase
 {
@@ -25,7 +24,6 @@ class ApiRolesTest extends TestCase
         $this->postJson('/api/v1/roles', ['nombre' => 'x'])->assertForbidden();
         $this->deleteJson("/api/v1/roles/{$rol->id}")->assertForbidden();
         $this->getJson('/api/v1/roles/matriz')->assertForbidden();
-        $this->putJson("/api/v1/roles/{$rol->id}/permisos", ['permisos' => []])->assertForbidden();
     }
 
     public function test_crud_de_un_rol_nuevo(): void
@@ -86,7 +84,7 @@ class ApiRolesTest extends TestCase
         $this->assertDatabaseHas('roles', ['id' => $rol->id]);
     }
 
-    public function test_la_matriz_agrupa_permisos_por_recurso_y_lista_los_de_cada_rol(): void
+    public function test_la_matriz_sale_de_la_configuracion_agrupada_por_recurso(): void
     {
         $this->actuarComo(User::ROL_ADMINISTRADOR);
 
@@ -95,48 +93,17 @@ class ApiRolesTest extends TestCase
         $pagos = collect($respuesta->json('recursos'))->firstWhere('recurso', 'pagos');
         $this->assertEqualsCanonicalizing(['pagos.gestionar', 'pagos.propios'], array_column($pagos['permisos'], 'clave'));
 
-        $admin = collect($respuesta->json('roles'))->firstWhere('nombre', User::ROL_ADMINISTRADOR);
-        $this->assertCount(Permiso::count(), $admin['permisos']);
+        $roles = collect($respuesta->json('roles'))->keyBy('nombre');
+        $this->assertCount(count(config('acceso.permisos')), $roles[User::ROL_ADMINISTRADOR]['permisos']);
+        $this->assertContains('notas.registrar', $roles[User::ROL_DOCENTE]['permisos']);
+        $this->assertNotContains('usuarios.gestionar', $roles[User::ROL_DOCENTE]['permisos']);
     }
 
-    public function test_sincronizar_permisos_cambia_lo_que_el_rol_puede_hacer(): void
+    public function test_un_rol_nuevo_no_tiene_permisos_hasta_definirlos_en_la_configuracion(): void
     {
-        $this->actuarComo(User::ROL_ADMINISTRADOR);
-        $docente = $this->crearUsuarioConRol(User::ROL_DOCENTE);
-        $rolDocente = Rol::where('nombre', User::ROL_DOCENTE)->firstOrFail();
-        $ids = Permiso::whereIn('clave', ['cuenta.gestionar', 'bitacora.ver'])->pluck('id')->all();
+        $this->crearUsuarioConRol(User::ROL_ADMINISTRADOR);
+        $usuario = User::factory()->create(['rol_id' => Rol::create(['nombre' => 'auditor'])->id]);
 
-        $this->putJson("/api/v1/roles/{$rolDocente->id}/permisos", ['permisos' => $ids])
-            ->assertOk()
-            ->assertJsonCount(2, 'data.permisos');
-
-        $this->assertEqualsCanonicalizing(['bitacora.ver', 'cuenta.gestionar'], $docente->fresh()->clavesPermiso());
-    }
-
-    public function test_sincronizar_rechaza_permisos_inexistentes_o_ausentes(): void
-    {
-        $this->actuarComo(User::ROL_ADMINISTRADOR);
-        $rol = Rol::where('nombre', User::ROL_DOCENTE)->firstOrFail();
-
-        $this->putJson("/api/v1/roles/{$rol->id}/permisos", ['permisos' => [999999]])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['permisos.0' => 'Uno de los permisos seleccionados no existe.']);
-
-        $this->putJson("/api/v1/roles/{$rol->id}/permisos", [])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['permisos' => 'Debes enviar la lista de permisos del rol.']);
-    }
-
-    public function test_el_administrador_no_puede_perder_la_gestion_de_roles(): void
-    {
-        $this->actuarComo(User::ROL_ADMINISTRADOR);
-        $rolAdmin = Rol::where('nombre', User::ROL_ADMINISTRADOR)->firstOrFail();
-        $sinGestionRoles = Permiso::where('clave', '!=', 'roles.gestionar')->pluck('id')->all();
-
-        $this->putJson("/api/v1/roles/{$rolAdmin->id}/permisos", ['permisos' => $sinGestionRoles])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['permisos']);
-
-        $this->assertTrue($rolAdmin->permisos()->where('clave', 'roles.gestionar')->exists());
+        $this->assertSame([], $usuario->clavesPermiso());
     }
 }

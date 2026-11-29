@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 | Llevan el prefijo /api automaticamente y son stateless (token Sanctum).
 | Cada feature tiene su archivo en routes/api/: todas sus rutas quedan
 | dentro de prefix('v1') + auth:sanctum, y se protegen con 'permiso:clave'
-| segun la matriz RBAC (database/seeders/PermisoSeeder.php).
+| segun la matriz de acceso de config/acceso.php.
 */
 Route::prefix('v1')->group(function () {
     /*

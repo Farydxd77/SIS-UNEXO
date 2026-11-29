@@ -8,7 +8,6 @@ use App\Models\Matricula;
 use App\Models\Modulo;
 use App\Models\Rol;
 use App\Models\User;
-use Database\Seeders\PermisoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -31,7 +30,6 @@ class MisCursosTest extends TestCase
         $rol = Rol::create(['nombre' => User::ROL_ESTUDIANTE]);
         $this->alumno = User::factory()->create();
         $this->alumno->update(['rol_id' => $rol->id]);
-        $this->seed(PermisoSeeder::class);
 
         $this->matricular('Módulo En Curso', '2026-09-21', '2026-10-18');
         $this->matricular('Módulo Futuro', '2026-11-02', '2026-11-29');

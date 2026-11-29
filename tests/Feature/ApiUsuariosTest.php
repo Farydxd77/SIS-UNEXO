@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,9 +127,9 @@ class ApiUsuariosTest extends TestCase
 
     public function test_no_se_puede_desactivar_al_ultimo_administrador_activo(): void
     {
+        // Un docente con permiso de gestionar usuarios intenta dar de baja al unico admin.
+        config(['acceso.roles.docente' => ['usuarios.gestionar']]);
         $this->actuarComo(User::ROL_DOCENTE);
-        Rol::where('nombre', User::ROL_DOCENTE)->firstOrFail()
-            ->permisos()->attach(Permiso::where('clave', 'usuarios.gestionar')->value('id'));
         $unicoAdmin = $this->crearUsuarioConRol(User::ROL_ADMINISTRADOR);
 
         $this->postJson("/api/v1/usuarios/{$unicoAdmin->id}/desactivar")
