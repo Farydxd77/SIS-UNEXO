@@ -14,8 +14,8 @@
         "noEmit": true,
         "types": ["vite/client"],
         "paths": {
-            "@/*": ["./resources/js/*"]
+            "@/*": ["./frontend/src/*"]
         }
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx"]
+    "include": ["frontend/src/**/*.ts", "frontend/src/**/*.tsx"]
 }

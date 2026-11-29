@@ -1,14 +1,19 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+/*
+ * Capa 1 (presentacion): la SPA de React vive en frontend/src.
+ * Laravel solo sirve el resultado compilado (public/build) desde
+ * resources/views/spa.blade.php; los datos llegan por la API REST.
+ */
 export default defineConfig({
     plugins: [
         laravel({
-            // Capa de presentacion: SPA en React. El alias "@" apunta a resources/js.
-            input: ['resources/js/main.tsx'],
+            input: ['frontend/src/main.tsx'],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
@@ -22,6 +27,11 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ],
+    resolve: {
+        alias: {
+            '@': fileURLToPath(new URL('./frontend/src', import.meta.url)),
+        },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

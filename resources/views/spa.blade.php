@@ -34,7 +34,7 @@
     @fonts
 
     @viteReactRefresh
-    @vite('resources/js/main.tsx')
+    @vite('frontend/src/main.tsx')
 </head>
 <body>
     <div id="app"></div>
