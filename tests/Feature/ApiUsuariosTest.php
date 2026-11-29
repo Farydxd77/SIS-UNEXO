@@ -46,7 +46,7 @@ class ApiUsuariosTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $buscado->id)
-            ->assertJsonPath('data.0.roles.0.nombre', User::ROL_DOCENTE);
+            ->assertJsonPath('data.0.rol.nombre', User::ROL_DOCENTE);
 
         $this->getJson("/api/v1/usuarios?rol={$idDocente}")->assertJsonCount(1, 'data');
         $this->getJson('/api/v1/usuarios?estado=0')->assertJsonCount(1, 'data')->assertJsonPath('data.0.nombre', 'Otro');
@@ -62,7 +62,7 @@ class ApiUsuariosTest extends TestCase
         $this->postJson('/api/v1/usuarios', $this->datosValidos())
             ->assertCreated()
             ->assertJsonPath('data.email', 'nuevo@test.com')
-            ->assertJsonPath('data.roles.0.nombre', User::ROL_DOCENTE);
+            ->assertJsonPath('data.rol.nombre', User::ROL_DOCENTE);
 
         $creado = User::where('email', 'nuevo@test.com')->firstOrFail();
         $this->assertTrue($creado->debe_cambiar_password);
@@ -79,7 +79,7 @@ class ApiUsuariosTest extends TestCase
             'documento' => '999',
             'email' => 'repetido@test.com',
             'password_confirmation' => 'otra',
-            'roles' => [],
+            'rol_id' => '',
         ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -87,7 +87,7 @@ class ApiUsuariosTest extends TestCase
                 'documento' => 'Ya existe un usuario con ese documento.',
                 'email' => 'Ese correo ya está registrado.',
                 'password' => 'Las contraseñas no coinciden.',
-                'roles' => 'El usuario debe tener un rol (RN 1.3).',
+                'rol_id' => 'El usuario debe tener un rol (RN 1.3).',
             ]);
     }
 
@@ -99,7 +99,7 @@ class ApiUsuariosTest extends TestCase
         $this->putJson("/api/v1/usuarios/{$usuario->id}", $this->datosEdicion($usuario, ['password' => '', 'name' => 'Renombrado']))
             ->assertOk()
             ->assertJsonPath('data.nombre', 'Renombrado')
-            ->assertJsonPath('data.roles.0.nombre', User::ROL_DOCENTE);
+            ->assertJsonPath('data.rol.nombre', User::ROL_DOCENTE);
 
         $this->assertTrue(Hash::check('original123', $usuario->fresh()->password));
     }
@@ -110,7 +110,7 @@ class ApiUsuariosTest extends TestCase
 
         $this->putJson("/api/v1/usuarios/{$admin->id}", $this->datosEdicion($admin))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['roles' => 'No se puede quitar el rol de administrador ni desactivar al último administrador activo del sistema.']);
+            ->assertJsonValidationErrors(['rol_id' => 'No se puede quitar el rol de administrador ni desactivar al último administrador activo del sistema.']);
 
         $this->assertTrue($admin->fresh()->esAdministrador());
     }
@@ -195,7 +195,7 @@ class ApiUsuariosTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'activo' => true,
-            'roles' => [Rol::where('nombre', User::ROL_DOCENTE)->value('id')],
+            'rol_id' => Rol::where('nombre', User::ROL_DOCENTE)->value('id'),
         ], $cambios);
     }
 
@@ -212,7 +212,7 @@ class ApiUsuariosTest extends TestCase
             'email' => $usuario->email,
             'telefono' => $usuario->telefono,
             'activo' => true,
-            'roles' => [Rol::where('nombre', User::ROL_DOCENTE)->value('id')],
+            'rol_id' => Rol::where('nombre', User::ROL_DOCENTE)->value('id'),
         ], $cambios);
     }
 }

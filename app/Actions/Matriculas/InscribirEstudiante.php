@@ -162,7 +162,7 @@ class InscribirEstudiante
      */
     private function asegurarRolEstudiante(User $usuario): void
     {
-        $rolActual = $usuario->roles()->value('nombre');
+        $rolActual = $usuario->rol?->nombre;
 
         if ($rolActual === User::ROL_ESTUDIANTE) {
             return;
@@ -174,7 +174,8 @@ class InscribirEstudiante
             );
         }
 
-        $usuario->roles()->sync([Rol::where('nombre', User::ROL_ESTUDIANTE)->firstOrFail()->id]);
+        $usuario->update(['rol_id' => Rol::where('nombre', User::ROL_ESTUDIANTE)->firstOrFail()->id]);
+        $usuario->unsetRelation('rol');
     }
 
     /**

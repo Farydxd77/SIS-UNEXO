@@ -78,13 +78,7 @@ export function UsuariosPage() {
         {
             titulo: 'Rol',
             celda: (u) => (
-                <div className="flex flex-wrap gap-1">
-                    {u.roles.map((rol) => (
-                        <Insignia key={rol.id} tono="primario">
-                            {rol.nombre}
-                        </Insignia>
-                    ))}
-                </div>
+                u.rol ? <Insignia tono="primario">{u.rol.nombre}</Insignia> : <span className="text-texto-suave">Sin rol</span>
             ),
         },
         {

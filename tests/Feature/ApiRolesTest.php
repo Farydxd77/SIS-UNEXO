@@ -77,7 +77,7 @@ class ApiRolesTest extends TestCase
     {
         $this->actuarComo(User::ROL_ADMINISTRADOR);
         $rol = Rol::create(['nombre' => 'auditor']);
-        User::factory()->create()->roles()->sync([$rol->id]);
+        User::factory()->create()->update(['rol_id' => $rol->id]);
 
         $this->deleteJson("/api/v1/roles/{$rol->id}")
             ->assertConflict()

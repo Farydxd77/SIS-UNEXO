@@ -21,7 +21,8 @@ export interface UsuarioAdmin {
     telefono: string | null;
     activo: boolean;
     debe_cambiar_password: boolean;
-    roles: RolResumen[];
+    rol_id: number | null;
+    rol: RolResumen | null;
     creado: string | null;
 }
 

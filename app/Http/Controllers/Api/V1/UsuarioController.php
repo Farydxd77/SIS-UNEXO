@@ -37,7 +37,7 @@ class UsuarioController extends Controller
         ]);
 
         $usuarios = User::query()
-            ->with('roles')
+            ->with('rol')
             ->when($filtros['buscar'] ?? null, function ($query, string $buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->whereLike('name', "%{$buscar}%")
@@ -47,7 +47,7 @@ class UsuarioController extends Controller
                         ->orWhereLike('correo_institucional', "%{$buscar}%");
                 });
             })
-            ->when($filtros['rol'] ?? null, fn ($query, $rolId) => $query->whereHas('roles', fn ($q) => $q->where('roles.id', $rolId)))
+            ->when($filtros['rol'] ?? null, fn ($query, $rolId) => $query->where('rol_id', $rolId))
             ->when(isset($filtros['estado']), fn ($query) => $query->where('activo', $filtros['estado'] === '1'))
             ->orderBy('apellidos')
             ->orderBy('name')
@@ -62,16 +62,12 @@ class UsuarioController extends Controller
     public function store(StoreUserRequest $request): JsonResponse
     {
         $datos = $request->validated();
-        $roles = $datos['roles'];
-        unset($datos['roles']);
-
         // RN 1.7: la contrasena que carga el admin es temporal.
         $datos['debe_cambiar_password'] = true;
 
         $usuario = User::create($datos);
-        $usuario->roles()->sync($roles);
 
-        return (new UsuarioResource($usuario->load('roles')))
+        return (new UsuarioResource($usuario->load('rol')))
             ->additional(['message' => "Usuario \"{$usuario->nombre_completo}\" creado. Deberá cambiar su contraseña al primer ingreso."])
             ->response()
             ->setStatusCode(201);
@@ -82,7 +78,7 @@ class UsuarioController extends Controller
      */
     public function show(User $usuario): UsuarioResource
     {
-        return new UsuarioResource($usuario->load('roles')->loadCount(['gruposComoDocente', 'matriculas']));
+        return new UsuarioResource($usuario->load('rol')->loadCount(['gruposComoDocente', 'matriculas']));
     }
 
     /**
@@ -91,9 +87,6 @@ class UsuarioController extends Controller
     public function update(UpdateUserRequest $request, User $usuario): UsuarioResource
     {
         $datos = $request->validated();
-        $roles = $datos['roles'];
-        unset($datos['roles']);
-
         if (blank($datos['password'] ?? null)) {
             unset($datos['password']);
         } else {
@@ -106,16 +99,15 @@ class UsuarioController extends Controller
         }
 
         // RN 1.5: no dejar el sistema sin administradores activos.
-        if ($this->violaReglaUltimoAdmin($usuario, $roles, $datos['activo'])) {
+        if ($this->violaReglaUltimoAdmin($usuario, (int) $datos['rol_id'], $datos['activo'])) {
             throw ValidationException::withMessages([
-                'roles' => 'No se puede quitar el rol de administrador ni desactivar al último administrador activo del sistema.',
+                'rol_id' => 'No se puede quitar el rol de administrador ni desactivar al último administrador activo del sistema.',
             ]);
         }
 
         $usuario->update($datos);
-        $usuario->roles()->sync($roles);
 
-        return (new UsuarioResource($usuario->load('roles')))
+        return (new UsuarioResource($usuario->load('rol')))
             ->additional(['message' => "Usuario \"{$usuario->nombre_completo}\" actualizado."]);
     }
 
@@ -136,7 +128,7 @@ class UsuarioController extends Controller
         // Una cuenta desactivada pierde sus sesiones abiertas en la API.
         $usuario->tokens()->delete();
 
-        return (new UsuarioResource($usuario->load('roles')))
+        return (new UsuarioResource($usuario->load('rol')))
             ->additional(['message' => "Usuario \"{$usuario->nombre_completo}\" desactivado. Su historial se conserva."])
             ->response();
     }
@@ -148,7 +140,7 @@ class UsuarioController extends Controller
     {
         $usuario->update(['activo' => true]);
 
-        return (new UsuarioResource($usuario->load('roles')))
+        return (new UsuarioResource($usuario->load('rol')))
             ->additional(['message' => "Usuario \"{$usuario->nombre_completo}\" reactivado."]);
     }
 
@@ -174,16 +166,16 @@ class UsuarioController extends Controller
     /**
      * True si la operacion dejaria al sistema sin ningun administrador activo.
      *
-     * @param  array<int, int|string>  $rolesNuevos
+     * @param  int  $rolNuevo  Rol que tendra el usuario tras la edicion.
      */
-    private function violaReglaUltimoAdmin(User $usuario, array $rolesNuevos, bool $activo): bool
+    private function violaReglaUltimoAdmin(User $usuario, int $rolNuevo, bool $activo): bool
     {
         if (! $usuario->esAdministrador()) {
             return false;
         }
 
         $idAdmin = Rol::where('nombre', User::ROL_ADMINISTRADOR)->value('id');
-        $sigueSiendoAdmin = in_array((string) $idAdmin, array_map('strval', $rolesNuevos), true);
+        $sigueSiendoAdmin = $rolNuevo === (int) $idAdmin;
 
         if ($sigueSiendoAdmin && $activo) {
             return false;

@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     const tieneAlgunRol = useCallback(
-        (roles: NombreRol[]) => roles.length === 0 || roles.some((rol) => usuario?.roles.includes(rol)),
+        (roles: NombreRol[]) => roles.length === 0 || usuario?.rol !== null && usuario?.rol !== undefined && roles.includes(usuario.rol),
         [usuario],
     );
 

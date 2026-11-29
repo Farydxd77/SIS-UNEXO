@@ -58,7 +58,7 @@ export function MatrizPermisos({ matriz, alGuardar }: { matriz: Matriz; alGuarda
         setResultado(fallos.length > 0 ? { tipo: 'peligro', textos: [...fallos, ...exitos] } : { tipo: 'exito', textos: exitos });
 
         // Si cambiaron los permisos del rol propio, se recargan sesion y menu.
-        if (exitos.length > 0 && rolesModificados.some((rol) => (usuario?.roles as string[] | undefined)?.includes(rol.nombre))) {
+        if (exitos.length > 0 && rolesModificados.some((rol) => usuario?.rol === rol.nombre)) {
             await refrescar().catch(() => undefined);
         }
 

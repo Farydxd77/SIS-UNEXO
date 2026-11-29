@@ -11,7 +11,8 @@ export interface Usuario {
     email: string;
     telefono: string | null;
     debe_cambiar_password: boolean;
-    roles: NombreRol[];
+    /** Rol 1 ---- 0..* User: cada usuario tiene un solo rol. */
+    rol: NombreRol | null;
     /** Claves recurso.accion de la matriz RBAC, p. ej. "usuarios.gestionar". */
     permisos: string[];
 }

@@ -28,8 +28,8 @@ class UpdateUserRequest extends FormRequest
             // 'nullable': si lo dejas vacio, se conserva la contraseña actual.
             'password' => ['nullable', 'confirmed', Password::min(8)],
             'activo' => ['boolean'],
-            'roles' => ['required', 'array', 'size:1'],
-            'roles.*' => ['exists:roles,id'],
+            // Rol 1 ---- 0..* User: un solo rol por usuario.
+            'rol_id' => ['required', 'integer', 'exists:roles,id'],
         ];
     }
 
@@ -50,9 +50,9 @@ class UpdateUserRequest extends FormRequest
             'correo_institucional.unique' => 'Ese correo institucional ya está en otro usuario.',
             'telefono.required' => 'El teléfono es obligatorio.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
-            'roles.required' => 'El usuario debe tener un rol (RN 1.3).',
-            'roles.size' => 'El usuario debe tener un solo rol.',
-            'roles.*.exists' => 'El rol seleccionado no existe.',
+            'rol_id.required' => 'El usuario debe tener un rol (RN 1.3).',
+            'rol_id.integer' => 'El rol seleccionado no es válido.',
+            'rol_id.exists' => 'El rol seleccionado no existe.',
         ];
     }
 }

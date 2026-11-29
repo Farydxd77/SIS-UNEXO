@@ -48,13 +48,13 @@ class MatriculaNotaTest extends TestCase
         $this->rolEstudiante = Rol::create(['nombre' => User::ROL_ESTUDIANTE]);
 
         $this->admin = User::factory()->create();
-        $this->admin->roles()->sync([$rolAdmin->id]);
+        $this->admin->update(['rol_id' => $rolAdmin->id]);
 
         $this->docente = User::factory()->create();
-        $this->docente->roles()->sync([$rolDocente->id]);
+        $this->docente->update(['rol_id' => $rolDocente->id]);
 
         $this->alumno = User::factory()->create();
-        $this->alumno->roles()->sync([$this->rolEstudiante->id]);
+        $this->alumno->update(['rol_id' => $this->rolEstudiante->id]);
 
         // Matriz RBAC: el administrador necesita matriculas.gestionar para la API.
         $this->seed(PermisoSeeder::class);

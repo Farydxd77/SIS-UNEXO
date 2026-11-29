@@ -24,9 +24,8 @@ class StoreUserRequest extends FormRequest
             // 'confirmed' exige que venga tambien password_confirmation y que coincida.
             'password' => ['required', 'confirmed', Password::min(8)],
             'activo' => ['boolean'],
-            // Un usuario tiene un solo rol: llega como roles[] desde los radios.
-            'roles' => ['required', 'array', 'size:1'],
-            'roles.*' => ['exists:roles,id'],
+            // Rol 1 ---- 0..* User: un solo rol por usuario.
+            'rol_id' => ['required', 'integer', 'exists:roles,id'],
         ];
     }
 
@@ -53,9 +52,9 @@ class StoreUserRequest extends FormRequest
             'telefono.required' => 'El teléfono es obligatorio.',
             'password.required' => 'La contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
-            'roles.required' => 'El usuario debe tener un rol (RN 1.3).',
-            'roles.size' => 'El usuario debe tener un solo rol.',
-            'roles.*.exists' => 'El rol seleccionado no existe.',
+            'rol_id.required' => 'El usuario debe tener un rol (RN 1.3).',
+            'rol_id.integer' => 'El rol seleccionado no es válido.',
+            'rol_id.exists' => 'El rol seleccionado no existe.',
         ];
     }
 }

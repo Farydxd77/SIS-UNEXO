@@ -51,7 +51,7 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'usuario' => new UsuarioSesionResource($usuario->load('roles')),
+            'usuario' => new UsuarioSesionResource($usuario->load('rol')),
         ]);
     }
 
@@ -60,7 +60,7 @@ class AuthController extends Controller
      */
     public function yo(Request $request): UsuarioSesionResource
     {
-        return new UsuarioSesionResource($request->user()->load('roles'));
+        return new UsuarioSesionResource($request->user()->load('rol'));
     }
 
     /**

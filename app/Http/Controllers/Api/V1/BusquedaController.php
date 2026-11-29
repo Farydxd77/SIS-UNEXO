@@ -127,7 +127,7 @@ class BusquedaController extends Controller
     private function usuarios(string $patron): array
     {
         return User::query()
-            ->with('roles:id,nombre')
+            ->with('rol:id,nombre')
             ->where(fn (Builder $q) => $q->where('name', 'ilike', $patron)
                 ->orWhere('apellidos', 'ilike', $patron)
                 ->orWhere('email', 'ilike', $patron)
@@ -139,7 +139,7 @@ class BusquedaController extends Controller
             ->map(fn (User $usuario) => $this->resultado(
                 'usuario',
                 $usuario->nombre_completo,
-                $usuario->email.($usuario->roles->isNotEmpty() ? ' · '.$usuario->roles->pluck('nombre')->join(', ') : ''),
+                $usuario->email.($usuario->rol ? ' · '.$usuario->rol->nombre : ''),
                 '/usuarios?buscar='.rawurlencode($usuario->email),
             ))
             ->all();

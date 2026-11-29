@@ -23,7 +23,7 @@ trait CreaUsuariosConRol
         }
 
         $usuario = User::factory()->create($atributos);
-        $usuario->roles()->sync([Rol::where('nombre', $rol)->value('id')]);
+        $usuario->update(['rol_id' => Rol::where('nombre', $rol)->value('id')]);
 
         return $usuario;
     }

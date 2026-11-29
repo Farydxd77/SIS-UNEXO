@@ -76,7 +76,7 @@ export function CuentaPage() {
         ['Documento', cuenta.documento ?? '—'],
         ['Correo', cuenta.email],
         ['Correo institucional', cuenta.correo_institucional ?? '—'],
-        ['Roles', cuenta.roles.join(', ') || 'Sin rol'],
+        ['Rol', cuenta.rol ?? 'Sin rol'],
         ['Cuenta creada', cuenta.creado ? formatearFecha(cuenta.creado.slice(0, 10)) : '—'],
     ];
 

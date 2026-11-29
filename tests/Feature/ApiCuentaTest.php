@@ -39,7 +39,7 @@ class ApiCuentaTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.email', $usuario->email)
             ->assertJsonPath('data.documento', '1234567')
-            ->assertJsonPath('data.roles.0', 'estudiante');
+            ->assertJsonPath('data.rol', 'estudiante');
     }
 
     public function test_solo_actualiza_el_telefono(): void

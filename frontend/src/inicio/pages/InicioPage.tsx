@@ -25,7 +25,7 @@ export function InicioPage() {
     const { usuario, menu, tienePermiso } = useAuth();
     const esGestor = tienePermiso('analitica.ver');
     const accesos = menu.filter((item) => item.ruta !== '/');
-    const rol = usuario?.roles.includes('docente') ? 'docente' : 'estudiante';
+    const rol = usuario?.rol === 'docente' ? 'docente' : 'estudiante';
     const destacados = esGestor
         ? []
         : (DESTACADOS[rol] ?? [])

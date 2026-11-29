@@ -21,7 +21,7 @@ class CuentaController extends Controller
      */
     public function show(Request $request): CuentaResource
     {
-        return new CuentaResource($request->user()->load('roles'));
+        return new CuentaResource($request->user()->load('rol'));
     }
 
     /**
@@ -32,7 +32,7 @@ class CuentaController extends Controller
         $usuario = $request->user();
         $usuario->update(['telefono' => trim($request->validated('telefono'))]);
 
-        return (new CuentaResource($usuario->load('roles')))
+        return (new CuentaResource($usuario->load('rol')))
             ->additional(['message' => 'Teléfono actualizado.'])
             ->response();
     }

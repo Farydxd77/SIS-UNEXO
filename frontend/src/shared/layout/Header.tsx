@@ -28,7 +28,7 @@ export function Header({ alAbrirMenu }: { alAbrirMenu: () => void }) {
                     <div className="flex items-center gap-2">
                         <Link to="/cuenta" className="hidden text-right text-sm leading-tight md:block" title="Mi cuenta">
                             <span className="block font-semibold text-texto">{usuario.nombre_completo}</span>
-                            <span className="block text-texto-suave capitalize">{usuario.roles.join(', ') || 'Sin rol'}</span>
+                            <span className="block text-texto-suave capitalize">{usuario.rol ?? 'Sin rol'}</span>
                         </Link>
                         <button type="button" onClick={() => void cerrarSesion()} className="rounded-tema px-3 py-2 text-sm font-semibold text-peligro hover:bg-superficie-2">
                             Salir

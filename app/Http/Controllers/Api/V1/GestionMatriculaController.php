@@ -133,7 +133,7 @@ class GestionMatriculaController extends Controller
         $buscar = trim($datos['buscar']);
 
         $personas = User::query()
-            ->with('roles')
+            ->with('rol')
             ->where(function ($query) use ($buscar) {
                 foreach (preg_split('/\s+/', $buscar) as $palabra) {
                     $query->where(fn ($sub) => $sub
@@ -154,7 +154,7 @@ class GestionMatriculaController extends Controller
                 'documento' => $persona->documento,
                 'email' => $persona->email,
                 'activo' => (bool) $persona->activo,
-                'rol' => $persona->roles->first()?->nombre,
+                'rol' => $persona->rol?->nombre,
             ]),
         ]);
     }

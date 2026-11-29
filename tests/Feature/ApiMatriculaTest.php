@@ -36,7 +36,7 @@ class ApiMatriculaTest extends TestCase
         Rol::create(['nombre' => User::ROL_ESTUDIANTE]);
 
         $this->admin = User::factory()->create(['email' => 'admin@unexo.test']);
-        $this->admin->roles()->sync([$rolAdmin->id]);
+        $this->admin->update(['rol_id' => $rolAdmin->id]);
 
         // Salvo el test del modo abierto, se prueba la API protegida con token.
         config(['services.crm.requiere_token' => true]);

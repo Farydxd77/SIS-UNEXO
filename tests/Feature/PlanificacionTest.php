@@ -34,7 +34,7 @@ class PlanificacionTest extends TestCase
 
         $rolDocente = Rol::create(['nombre' => User::ROL_DOCENTE]);
         $this->docente = User::factory()->create();
-        $this->docente->roles()->sync([$rolDocente->id]);
+        $this->docente->update(['rol_id' => $rolDocente->id]);
     }
 
     /*
@@ -317,7 +317,7 @@ class PlanificacionTest extends TestCase
     {
         $rolAdmin = Rol::create(['nombre' => User::ROL_ADMINISTRADOR]);
         $admin = User::factory()->create();
-        $admin->roles()->sync([$rolAdmin->id]);
+        $admin->update(['rol_id' => $rolAdmin->id]);
 
         $grupo = Grupo::factory()->conMeet()->create(['docente_id' => $this->docente->id]);
 

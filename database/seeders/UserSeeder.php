@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
                     // El admin de demo no necesita cambiar la clave al entrar.
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$admin->id],
+                'rol' => $admin->id,
             ],
             [
                 'datos' => [
@@ -46,7 +46,7 @@ class UserSeeder extends Seeder
                     'activo' => true,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$docente->id],
+                'rol' => $docente->id,
             ],
             [
                 'datos' => [
@@ -60,7 +60,7 @@ class UserSeeder extends Seeder
                     'activo' => true,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$estudiante->id],
+                'rol' => $estudiante->id,
             ],
             [
                 // Segunda estudiante de demo (cada usuario tiene un solo rol).
@@ -75,7 +75,7 @@ class UserSeeder extends Seeder
                     'activo' => true,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$estudiante->id],
+                'rol' => $estudiante->id,
             ],
             [
                 // Caso de prueba: inactivo, no debe poder iniciar sesion (RN 1.2).
@@ -90,7 +90,7 @@ class UserSeeder extends Seeder
                     'activo' => false,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$estudiante->id],
+                'rol' => $estudiante->id,
             ],
             [
                 // Segundo docente, para probar el choque de horarios.
@@ -105,7 +105,7 @@ class UserSeeder extends Seeder
                     'activo' => true,
                     'debe_cambiar_password' => false,
                 ],
-                'roles' => [$docente->id],
+                'rol' => $docente->id,
             ],
         ];
 
@@ -115,13 +115,13 @@ class UserSeeder extends Seeder
                 $u['datos'],
             );
 
-            $usuario->roles()->sync($u['roles']);
+            $usuario->update(['rol_id' => $u['rol']]);
         }
 
         // 24 estudiantes mas: suficientes para superar el cupo minimo de 20
         // en un grupo y demostrar la habilitacion.
         User::factory()->count(24)->create()->each(
-            fn (User $user) => $user->roles()->sync([$estudiante->id]),
+            fn (User $user) => $user->update(['rol_id' => $estudiante->id]),
         );
     }
 }

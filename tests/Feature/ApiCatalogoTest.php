@@ -34,7 +34,7 @@ class ApiCatalogoTest extends TestCase
         $rolAdmin = Rol::create(['nombre' => User::ROL_ADMINISTRADOR]);
 
         $this->admin = User::factory()->create();
-        $this->admin->roles()->sync([$rolAdmin->id]);
+        $this->admin->update(['rol_id' => $rolAdmin->id]);
 
         config(['services.crm.requiere_token' => true]);
     }

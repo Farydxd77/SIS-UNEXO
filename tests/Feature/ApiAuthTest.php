@@ -14,10 +14,10 @@ class ApiAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_correcto_devuelve_token_y_roles(): void
+    public function test_login_correcto_devuelve_token_y_rol(): void
     {
         $usuario = User::factory()->create(['email' => 'ana@unexo.test', 'password' => 'secreta123']);
-        $usuario->roles()->sync([Rol::create(['nombre' => User::ROL_DOCENTE])->id]);
+        $usuario->update(['rol_id' => Rol::create(['nombre' => User::ROL_DOCENTE])->id]);
 
         $respuesta = $this->postJson('/api/v1/auth/login', [
             'email' => 'ana@unexo.test',
@@ -26,7 +26,7 @@ class ApiAuthTest extends TestCase
 
         $respuesta->assertOk()
             ->assertJsonPath('usuario.email', 'ana@unexo.test')
-            ->assertJsonPath('usuario.roles', [User::ROL_DOCENTE])
+            ->assertJsonPath('usuario.rol', User::ROL_DOCENTE)
             ->assertJsonStructure(['token']);
 
         $this->getJson('/api/v1/auth/yo', ['Authorization' => 'Bearer '.$respuesta->json('token')])

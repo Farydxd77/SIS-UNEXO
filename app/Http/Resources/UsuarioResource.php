@@ -29,10 +29,8 @@ class UsuarioResource extends JsonResource
             'telefono' => $this->telefono,
             'activo' => (bool) $this->activo,
             'debe_cambiar_password' => (bool) $this->debe_cambiar_password,
-            'roles' => $this->whenLoaded('roles', fn () => $this->roles
-                ->map(fn ($rol) => ['id' => $rol->id, 'nombre' => $rol->nombre])
-                ->values()
-                ->all()),
+            'rol_id' => $this->rol_id,
+            'rol' => $this->whenLoaded('rol', fn () => $this->rol ? ['id' => $this->rol->id, 'nombre' => $this->rol->nombre] : null),
             'grupos_como_docente_count' => $this->whenCounted('gruposComoDocente'),
             'matriculas_count' => $this->whenCounted('matriculas'),
             'creado' => $this->created_at?->toIso8601String(),

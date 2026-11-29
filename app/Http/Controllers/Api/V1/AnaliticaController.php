@@ -170,8 +170,7 @@ class AnaliticaController extends Controller
     private function usuariosPorRol(): Collection
     {
         return DB::table('roles')
-            ->leftJoin('rol_user', 'rol_user.rol_id', '=', 'roles.id')
-            ->leftJoin('users', fn ($join) => $join->on('users.id', '=', 'rol_user.user_id')->where('users.activo', true))
+            ->leftJoin('users', fn ($join) => $join->on('users.rol_id', '=', 'roles.id')->where('users.activo', true))
             ->groupBy('roles.id', 'roles.nombre')
             ->orderBy('roles.nombre')
             ->get(['roles.nombre', DB::raw('count(users.id) as total')])

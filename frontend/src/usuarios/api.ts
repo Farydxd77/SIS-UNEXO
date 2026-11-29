@@ -19,7 +19,7 @@ function cuerpoUsuario(datos: DatosUsuario) {
         password: datos.password,
         password_confirmation: datos.password_confirmation,
         activo: datos.activo === '1',
-        roles: datos.rol ? [Number(datos.rol)] : [],
+        rol_id: datos.rol ? Number(datos.rol) : null,
     };
 }
 

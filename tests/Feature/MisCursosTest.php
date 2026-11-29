@@ -30,7 +30,7 @@ class MisCursosTest extends TestCase
 
         $rol = Rol::create(['nombre' => User::ROL_ESTUDIANTE]);
         $this->alumno = User::factory()->create();
-        $this->alumno->roles()->sync([$rol->id]);
+        $this->alumno->update(['rol_id' => $rol->id]);
         $this->seed(PermisoSeeder::class);
 
         $this->matricular('Módulo En Curso', '2026-09-21', '2026-10-18');

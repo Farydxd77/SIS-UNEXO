@@ -19,9 +19,7 @@ class PagoDemoSeeder extends Seeder
 {
     public function run(ProcesadorPagos $procesador): void
     {
-        $estudiantes = User::conRol(User::ROL_ESTUDIANTE)->activos()
-            ->whereDoesntHave('roles', fn ($q) => $q->where('nombre', User::ROL_ADMINISTRADOR))
-            ->orderBy('id')
+        $estudiantes = User::conRol(User::ROL_ESTUDIANTE)->activos()->orderBy('id')
             ->limit(15)
             ->get()
             ->reject(fn (User $usuario) => MetodoPago::where('user_id', $usuario->id)->exists());

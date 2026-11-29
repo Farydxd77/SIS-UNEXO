@@ -37,16 +37,16 @@ function desdeUsuario(usuario: UsuarioAdmin): DatosUsuario {
         telefono: usuario.telefono ?? '',
         password: '',
         password_confirmation: '',
-        rol: usuario.roles[0] ? String(usuario.roles[0].id) : '',
+        rol: usuario.rol_id ? String(usuario.rol_id) : '',
         activo: usuario.activo ? '1' : '0',
     };
 }
 
-/** El servidor responde "roles" o "roles.0"; en el formulario es un solo select "rol". */
+/** El servidor responde "rol_id"; en el formulario es el select "rol". */
 function adaptarErroresServidor(errores: Record<string, string>): Errores<DatosUsuario> {
     const adaptados: Record<string, string> = {};
     for (const [campo, mensaje] of Object.entries(errores)) {
-        const destino = campo.startsWith('roles') ? 'rol' : campo;
+        const destino = campo === 'rol_id' ? 'rol' : campo;
         adaptados[destino] ??= mensaje;
     }
     return adaptados as Errores<DatosUsuario>;

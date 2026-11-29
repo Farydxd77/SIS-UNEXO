@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class UsuarioSesionResource extends JsonResource
 {
     /**
-     * @return array{id: int, nombre: string, apellidos: ?string, nombre_completo: string, email: string, telefono: ?string, debe_cambiar_password: bool, roles: array<int, string>, permisos: array<int, string>}
+     * @return array{id: int, nombre: string, apellidos: ?string, nombre_completo: string, email: string, telefono: ?string, debe_cambiar_password: bool, rol: ?string, permisos: array<int, string>}
      */
     public function toArray(Request $request): array
     {
@@ -27,7 +27,7 @@ class UsuarioSesionResource extends JsonResource
             'email' => $this->email,
             'telefono' => $this->telefono,
             'debe_cambiar_password' => (bool) $this->debe_cambiar_password,
-            'roles' => $this->roles->pluck('nombre')->values()->all(),
+            'rol' => $this->rol?->nombre,
             'permisos' => $this->clavesPermiso(),
         ];
     }
