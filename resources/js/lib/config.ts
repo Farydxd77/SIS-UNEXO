@@ -6,6 +6,6 @@ const inyectada = window.__UNEXO__;
 
 export const config = {
     nombreApp: inyectada?.nombreApp ?? 'UNEXO',
-    rutaBase: inyectada?.rutaBase ?? '/app',
+    rutaBase: inyectada?.rutaBase ?? '/',
     urlApi: inyectada?.urlApi ?? '/api/v1',
 } as const;

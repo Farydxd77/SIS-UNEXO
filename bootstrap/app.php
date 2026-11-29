@@ -1,9 +1,7 @@
 <?php
 
-use App\Http\Middleware\ForzarCambioPassword;
 use App\Http\Middleware\RegistrarAccesoBitacora;
 use App\Http\Middleware\VerificarPermiso;
-use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,10 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // sin esto Laravel generaria links http:// en un sitio https://.
         $middleware->trustProxies(at: '*');
 
-        // Alias para poder escribir middleware('rol:administrador') en las rutas.
+        // Matriz RBAC: middleware('permiso:usuarios.gestionar') en las rutas de la API.
         $middleware->alias([
-            'rol' => VerificarRol::class,
-            'password.cambiada' => ForzarCambioPassword::class,
             'permiso' => VerificarPermiso::class,
         ]);
 

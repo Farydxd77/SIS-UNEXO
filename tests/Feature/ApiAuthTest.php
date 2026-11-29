@@ -77,6 +77,6 @@ class ApiAuthTest extends TestCase
 
     public function test_la_spa_responde_en_cualquier_subruta(): void
     {
-        $this->get('/app/oferta')->assertOk()->assertSee('id="app"', false);
+        $this->get('/oferta')->assertOk()->assertSee('id="app"', false);
     }
 }
