@@ -13,6 +13,7 @@ import { rutas as rutasMatriculas } from '@/matriculas/rutas';
 import { rutas as rutasMisCursos } from '@/mis-cursos/rutas';
 import { rutas as rutasOferta } from '@/oferta/rutas';
 import { rutas as rutasPagos } from '@/pagos/rutas';
+import { rutas as rutasReportes } from '@/reportes/rutas';
 import { PaginaNoEncontrada } from '@/shared/components/PaginaNoEncontrada';
 import { AppLayout } from '@/shared/layout/AppLayout';
 import { LayoutPublico } from '@/shared/layout/LayoutPublico';
@@ -37,6 +38,7 @@ const rutasPrivadas: RouteObject[] = proteger([
     ...rutasCuenta,
     ...rutasPagos,
     ...rutasAnalitica,
+    ...rutasReportes,
     ...rutasUsuarios,
     ...rutasCatalogo,
     ...rutasCohortes,

@@ -29,7 +29,7 @@ return [
         'catalogo.gestionar' => ['Gestionar programas y módulos', 'catalogo'],
         'cohortes.gestionar' => ['Gestionar cohortes, grupos y horarios', 'cohortes'],
         'matriculas.gestionar' => ['Gestionar matrículas', 'matriculas'],
-        'analitica.ver' => ['Ver estadísticas del negocio y de accesos', 'analitica'],
+        'analitica.ver' => ['Ver estadísticas y reportes del negocio y de accesos', 'analitica'],
         'bitacora.ver' => ['Consultar la bitácora de auditoría', 'bitacora'],
     ],
 
@@ -60,6 +60,7 @@ return [
         ['texto' => 'Panel general', 'ruta' => '/dashboard', 'icono' => 'bi-speedometer2', 'seccion' => 'administracion', 'permiso' => 'analitica.ver', 'hijos' => [
             ['texto' => 'Panel general', 'ruta' => '/dashboard'],
             ['texto' => 'Estadísticas', 'ruta' => '/analitica'],
+            ['texto' => 'Reportes', 'ruta' => '/reportes'],
         ]],
         ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'icono' => 'bi-people', 'seccion' => 'administracion', 'permiso' => 'usuarios.gestionar', 'hijos' => [
             ['texto' => 'Usuarios', 'ruta' => '/usuarios'],

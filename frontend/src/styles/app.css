@@ -293,3 +293,44 @@
 .pie .visitas {
     white-space: nowrap;
 }
+
+/* ---------- Impresion (reportes): solo el contenido, sin menu ni barra ---------- */
+@page {
+    size: landscape;
+    margin: 12mm;
+}
+@media print {
+    .lateral,
+    .superior,
+    .pie,
+    .pestanas,
+    .visually-hidden-focusable {
+        display: none !important;
+    }
+    .principal {
+        margin-left: 0 !important;
+        min-height: auto;
+    }
+    .contenido {
+        padding: 0;
+        max-width: none;
+    }
+    body {
+        background: #fff !important;
+    }
+    .card {
+        box-shadow: none !important;
+    }
+    .table-responsive {
+        overflow: visible !important;
+    }
+    .tabla-reporte {
+        font-size: 9pt;
+    }
+    .tabla-reporte thead {
+        display: table-header-group;
+    }
+    .tabla-reporte tr {
+        break-inside: avoid;
+    }
+}

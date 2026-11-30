@@ -77,7 +77,7 @@ Route::prefix('v1')->group(function () {
             Route::get('bitacora/resumen', [BitacoraController::class, 'resumen'])->name('api.v1.bitacora.resumen');
         });
 
-        foreach (['usuarios', 'catalogo', 'cohortes', 'academico', 'pagos', 'analitica', 'inicio'] as $feature) {
+        foreach (['usuarios', 'catalogo', 'cohortes', 'academico', 'pagos', 'analitica', 'reportes', 'inicio'] as $feature) {
             require __DIR__."/api/{$feature}.php";
         }
     });
