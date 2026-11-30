@@ -22,6 +22,17 @@ const esExistente = (item: ElementoEstructura): item is { id: number } => 'id' i
 
 const precio = (valor: number | string | null) => 'Bs ' + Number(valor ?? 0).toFixed(2);
 
+/** Precio al contado del programa: la suma de los precios de sus modulos ('' si no tiene). */
+function sumaDePrecios(lista: ElementoEstructura[], porId: Map<number, Modulo>): string {
+    if (lista.length === 0) {
+        return '';
+    }
+
+    const total = lista.reduce((suma, item) => suma + Number((esExistente(item) ? porId.get(item.id)?.precio : item.precio) || 0), 0);
+
+    return total.toFixed(2);
+}
+
 /**
  * La unica pantalla del programa (programas/formulario): sus datos a la
  * izquierda y sus modulos a la derecha, para crear y para editar.
@@ -66,7 +77,13 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
         setElegidos(copia);
     };
 
-    const quitar = (i: number) => setElegidos(elegidos.filter((_, j) => j !== i));
+    /** Cambia los modulos del programa y deja como precio al contado la suma de sus precios. */
+    const cambiarModulos = (lista: ElementoEstructura[]) => {
+        setElegidos(lista);
+        cambiar('precio_contado', sumaDePrecios(lista, porId));
+    };
+
+    const quitar = (i: number) => cambiarModulos(elegidos.filter((_, j) => j !== i));
 
     const hayNuevoAMedias = () => Object.values(nuevo).some((valor) => valor.trim() !== '');
 
@@ -98,7 +115,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
         }
 
         const siguiente = [...lista, item];
-        setElegidos(siguiente);
+        cambiarModulos(siguiente);
         setNuevo(nuevoVacio);
         codigoNuevo.current?.focus();
 
@@ -119,6 +136,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
         // Si quedo un modulo nuevo escrito sin pulsar "Crear y agregar", se suma solo;
         // si esta incompleto, se avisa en vez de perderlo en silencio.
         let lista = elegidos;
+        let datosAEnviar = datos;
         if (hayNuevoAMedias()) {
             const conNuevo = agregarNuevo(elegidos);
             if (!conNuevo) {
@@ -126,9 +144,10 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
                 return;
             }
             lista = conNuevo;
+            datosAEnviar = { ...datos, precio_contado: sumaDePrecios(conNuevo, porId) };
         }
 
-        const encontrados = validar(datos, esquemaPrograma());
+        const encontrados = validar(datosAEnviar, esquemaPrograma());
         setErrores(encontrados);
         setErroresModulos([]);
         setErrorGeneral(null);
@@ -139,7 +158,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
         setEnviando(true);
         try {
             await alGuardar(
-                { ...datos, codigo: datos.codigo.trim().toUpperCase(), precio_contado: normalizarMonto(datos.precio_contado) },
+                { ...datosAEnviar, codigo: datosAEnviar.codigo.trim().toUpperCase(), precio_contado: normalizarMonto(datosAEnviar.precio_contado) },
                 lista.map((m) => (esExistente(m) ? { id: m.id } : { ...m, precio: normalizarMonto(m.precio) })),
             );
         } catch (error) {
@@ -238,6 +257,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
                                         />
                                         {error('precio_contado')}
                                     </div>
+                                    <div className="form-text">Se calcula solo: es la suma de los precios de sus módulos.</div>
                                 </div>
                             </div>
                         </div>
@@ -279,7 +299,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
                                                 key={m.id}
                                                 type="button"
                                                 className="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2"
-                                                onClick={() => setElegidos([...elegidos, { id: m.id }])}
+                                                onClick={() => cambiarModulos([...elegidos, { id: m.id }])}
                                             >
                                                 <span className="min-w-0">
                                                     <span className="fw-semibold small d-block text-truncate">
@@ -444,7 +464,7 @@ export function FormularioPrograma({ programa, catalogo, alGuardar }: Props) {
                                             />
                                         </div>
                                         <div className="col-md-2 col-sm-4">
-                                            <button type="button" className="btn btn-outline-primary w-100 text-nowrap" id="nuevo-agregar" onClick={() => agregarNuevo(elegidos)}>
+                                            <button type="button" className="btn btn-primary w-100 text-nowrap" id="nuevo-agregar" onClick={() => agregarNuevo(elegidos)}>
                                                 <i className="bi bi-plus-lg me-1" />
                                                 Crear y agregar
                                             </button>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alerta } from '@/components';
 import { cohortesApi } from '@/cohortes/api';
@@ -6,6 +6,18 @@ import { useOpcionesPlanificacion } from '@/cohortes/hooks/useOpcionesPlanificac
 import type { DatosCohorte } from '@/cohortes/tipos';
 import { erroresDeCampo, mensajeDeError } from '@/lib/errores';
 import { hayErrores, reglas, validar, type Errores } from '@/lib/validacion';
+
+/** Palabras que no cuentan para las iniciales: "Seguridad en Aplicaciones Web" -> "SAW". */
+const CONECTORES = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'e', 'o', 'u', 'a', 'al', 'para', 'con', 'por']);
+
+/** Iniciales del nombre del programa: "Data Analysis Expert" -> "DAE". */
+function inicialesDe(nombre: string): string {
+    return nombre
+        .split(/[\s\-_/]+/)
+        .filter((palabra) => palabra !== '' && !CONECTORES.has(palabra.toLowerCase()))
+        .map((palabra) => palabra.charAt(0).toUpperCase())
+        .join('');
+}
 
 /** Nueva cohorte, como cohortes/create.blade.php: al guardar se genera un grupo por modulo. */
 export function CohorteNuevaPage() {
@@ -22,7 +34,32 @@ export function CohorteNuevaPage() {
     const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
     const [enviando, setEnviando] = useState(false);
 
-    const cambiar = (campo: keyof DatosCohorte, valor: string) => setDatos({ ...datos, [campo]: valor });
+    const cambiar = (campo: keyof DatosCohorte, valor: string) => setDatos((actual) => ({ ...actual, [campo]: valor }));
+
+    const inicialesDelPrograma = (programaId: string) => {
+        const programa = opciones?.programas.find((p) => String(p.id) === programaId);
+
+        return programa ? `${inicialesDe(programa.nombre)} ` : '';
+    };
+
+    /**
+     * Al elegir el programa, el nombre de la edicion arranca con sus iniciales
+     * ("DAE ") y el admin completa la version y el anio. Si ya lo escribio a
+     * mano, no se le pisa.
+     */
+    const elegirPrograma = (programaId: string) =>
+        setDatos((actual) => {
+            const sinTocar = actual.nombre.trim() === '' || actual.nombre === inicialesDelPrograma(actual.programa_id);
+
+            return { ...actual, programa_id: programaId, nombre: sinTocar ? inicialesDelPrograma(programaId) : actual.nombre };
+        });
+
+    // Si se llega con ?programa=ID, se ponen las iniciales en cuanto cargan los programas.
+    useEffect(() => {
+        if (opciones && datos.programa_id && datos.nombre === '') {
+            elegirPrograma(datos.programa_id);
+        }
+    }, [opciones]);
 
     const alEnviar = async (evento: FormEvent) => {
         evento.preventDefault();
@@ -85,12 +122,12 @@ export function CohorteNuevaPage() {
                                     required
                                     className={clase('form-select', 'programa_id')}
                                     value={datos.programa_id}
-                                    onChange={(e) => cambiar('programa_id', e.target.value)}
+                                    onChange={(e) => elegirPrograma(e.target.value)}
                                 >
                                     <option value="">-- Elige un programa --</option>
                                     {(opciones?.programas ?? []).map((programa) => (
                                         <option key={programa.id} value={programa.id}>
-                                            {programa.codigo} · {programa.nombre} ({programa.modulos_count} módulos)
+                                            {programa.nombre}
                                         </option>
                                     ))}
                                 </select>
@@ -109,12 +146,13 @@ export function CohorteNuevaPage() {
                                     name="nombre"
                                     id="nombre"
                                     required
-                                    placeholder="DAE - Versión 3, Marzo 2027"
+                                    placeholder="DAE - Versión 3, 2026"
                                     className={clase('form-control', 'nombre')}
                                     value={datos.nombre}
                                     onChange={(e) => cambiar('nombre', e.target.value)}
                                 />
                                 {errores.nombre && <div className="invalid-feedback">{errores.nombre}</div>}
+                                <div className="form-text">Al elegir el programa se ponen sus iniciales; complétalo con la versión y el año.</div>
                             </div>
 
                             <div className="row">
