@@ -31,6 +31,7 @@ export function PestanaHistorial({ version }: { version: number }) {
                         <option value="">-- Todos --</option>
                         <option value="aprobado">Aprobados</option>
                         <option value="rechazado">Rechazados</option>
+                        <option value="pendiente">Pendientes</option>
                     </select>
                 </div>
             </div>

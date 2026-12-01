@@ -118,6 +118,7 @@ type Tono = 'neutro' | 'primario' | 'exito' | 'peligro' | 'aviso';
 export const estadoPago: Record<EstadoPago, { texto: string; tono: Tono }> = {
     aprobado: { texto: 'Aprobado', tono: 'exito' },
     rechazado: { texto: 'Rechazado', tono: 'peligro' },
+    pendiente: { texto: 'Pendiente', tono: 'aviso' },
 };
 
 export const estadoCuota: Record<EstadoCuota, { texto: string; tono: Tono }> = {

@@ -57,6 +57,7 @@ export function TransaccionesAdmin() {
                             <option value="">-- Todos los estados --</option>
                             <option value="aprobado">Aprobado</option>
                             <option value="rechazado">Rechazado</option>
+                            <option value="pendiente">Pendiente</option>
                         </select>
                     </div>
                     <div className="col-6 col-md-3 col-xl-2">

@@ -3,7 +3,7 @@
  */
 export type TipoMetodo = 'tarjeta' | 'qr_simple' | 'transferencia';
 export type Marca = 'visa' | 'mastercard' | 'amex';
-export type EstadoPago = 'aprobado' | 'rechazado';
+export type EstadoPago = 'aprobado' | 'rechazado' | 'pendiente';
 export type EstadoPlan = 'vigente' | 'completado' | 'cancelado';
 export type EstadoCuota = 'pendiente' | 'pagada' | 'vencida';
 

@@ -60,7 +60,6 @@ return [
         ['texto' => 'Panel general', 'ruta' => '/dashboard', 'icono' => 'bi-speedometer2', 'seccion' => 'administracion', 'permiso' => 'analitica.ver', 'hijos' => [
             ['texto' => 'Panel general', 'ruta' => '/dashboard'],
             ['texto' => 'Estadísticas', 'ruta' => '/analitica'],
-            ['texto' => 'Reportes', 'ruta' => '/reportes'],
         ]],
         ['texto' => 'Usuarios', 'ruta' => '/usuarios', 'icono' => 'bi-people', 'seccion' => 'administracion', 'permiso' => 'usuarios.gestionar', 'hijos' => [
             ['texto' => 'Usuarios', 'ruta' => '/usuarios'],
@@ -80,6 +79,7 @@ return [
             ['texto' => 'Inscribir alumno', 'ruta' => '/matriculas/nueva'],
         ]],
         ['texto' => 'Pagos', 'ruta' => '/pagos/administrar', 'icono' => 'bi-cash-coin', 'seccion' => 'administracion', 'permiso' => 'pagos.gestionar'],
+        ['texto' => 'Reportes', 'ruta' => '/reportes', 'icono' => 'bi-file-earmark-bar-graph', 'seccion' => 'administracion', 'permiso' => 'analitica.ver'],
         ['texto' => 'Bitácora', 'ruta' => '/bitacora', 'icono' => 'bi-shield-check', 'seccion' => 'administracion', 'permiso' => 'bitacora.ver'],
     ],
 ];
