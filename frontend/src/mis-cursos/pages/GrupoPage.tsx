@@ -12,7 +12,7 @@ export function GrupoPage() {
     const navegar = useNavigate();
     const ubicacion = useLocation();
     const [enviando, setEnviando] = useState(false);
-    const { datos: grupo, cargando, error, recargar } = useConsulta(() => cursosApi.grupo(id), [id]);
+    const { datos: grupo, cargando, error, recargar } = useConsulta('mis-cursos.grupo', () => cursosApi.grupo(id), [id]);
 
     /** Como el redirect()->back()->with('exito', ...) de la vista original. */
     const avisar = (flash: EstadoFlash) => {

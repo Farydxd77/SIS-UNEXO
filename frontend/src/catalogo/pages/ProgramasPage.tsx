@@ -8,14 +8,14 @@ import { formatoMonto } from '../utilidades';
 /** Lista de programas (programas/index). */
 export function ProgramasPage() {
     const [filtros, cambiarFiltros] = useFiltrosCatalogo();
-    const { datos, cargando, error } = useConsulta(() => programasApi.listar(filtros), [filtros.buscar, filtros.estado, filtros.page]);
+    const { datos, cargando, error } = useConsulta('programas.lista', () => programasApi.listar(filtros), [filtros.buscar, filtros.estado, filtros.page]);
 
     return (
         <>
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="text-unexo mb-0">Programas</h2>
-                    <small className="text-secondary">{datos?.meta.total ?? 0} programa(s) en el catálogo</small>
+                    <small className="text-secondary">{datos ? datos.meta.total : '…'} programa(s) en el catálogo</small>
                 </div>
                 <Link to="/programas/nuevo" className="btn btn-primary">
                     <i className="bi bi-plus-lg me-1" />

@@ -21,7 +21,7 @@ export function GruposPage() {
 
     const [filtros, setFiltros] = useState<Filtros>(aplicados);
     const { opciones } = useOpcionesPlanificacion();
-    const { datos, cargando, error } = useConsulta(() => gruposApi.listar({ ...aplicados, page: pagina }), [claveConsulta]);
+    const { datos, cargando, error } = useConsulta('grupos.lista', () => gruposApi.listar({ ...aplicados, page: pagina }), [claveConsulta]);
 
     useEffect(() => {
         setFiltros(Object.fromEntries(CAMPOS.map((campo) => [campo, consulta.get(campo) ?? ''])) as Filtros);
@@ -42,7 +42,7 @@ export function GruposPage() {
             <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="text-unexo mb-0">Grupos</h2>
-                    <small className="text-secondary">{datos?.meta.total ?? 0} grupo(s)</small>
+                    <small className="text-secondary">{datos ? datos.meta.total : '…'} grupo(s)</small>
                 </div>
                 <Link to="/grupos/nuevo" className="btn btn-primary">
                     <i className="bi bi-plus-lg me-1"></i>Nuevo grupo

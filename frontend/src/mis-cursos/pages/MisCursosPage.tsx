@@ -33,7 +33,7 @@ export function MisCursosPage() {
 
     useEffect(() => setTexto(buscar), [buscar]);
 
-    const { datos, cargando, error } = useConsulta(() => cursosApi.misCursos(filtro, buscar), [filtro, buscar]);
+    const { datos, cargando, error } = useConsulta('mis-cursos.lista', () => cursosApi.misCursos(filtro, buscar), [filtro, buscar]);
 
     const cursos = useMemo(
         () => (datos ? [...datos.cursando, ...datos.impartiendo].sort((a, b) => (a.grupo.fecha_inicio ?? '').localeCompare(b.grupo.fecha_inicio ?? '')) : []),

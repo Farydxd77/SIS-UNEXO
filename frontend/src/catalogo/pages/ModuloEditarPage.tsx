@@ -8,7 +8,7 @@ import { FormularioModulo } from '../components/FormularioModulo';
 export function ModuloEditarPage() {
     const id = Number(useParams().id);
     const navegar = useNavigate();
-    const { datos: modulo, cargando, error } = useConsulta(() => modulosApi.obtener(id), [id]);
+    const { datos: modulo, cargando, error } = useConsulta('modulos.detalle', () => modulosApi.obtener(id), [id]);
 
     if (cargando) {
         return <Cargando />;

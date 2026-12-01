@@ -10,7 +10,7 @@ import { FormularioModulo } from '../components/FormularioModulo';
 export function ModuloNuevoPage() {
     const navegar = useNavigate();
     const programaId = Number(useSearchParams()[0].get('programa')) || null;
-    const { datos: programa } = useConsulta(() => (programaId ? programasApi.obtener(programaId).catch(() => null) : Promise.resolve(null)), [programaId]);
+    const { datos: programa } = useConsulta('programas.detalle-opcional', () => (programaId ? programasApi.obtener(programaId).catch(() => null) : Promise.resolve(null)), [programaId]);
 
     return (
         <div className="row justify-content-center">

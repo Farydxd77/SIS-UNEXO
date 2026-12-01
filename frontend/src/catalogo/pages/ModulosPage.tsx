@@ -8,14 +8,14 @@ import { formatoMonto } from '../utilidades';
 /** Lista de modulos (modulos/index). */
 export function ModulosPage() {
     const [filtros, cambiarFiltros] = useFiltrosCatalogo();
-    const { datos, cargando, error } = useConsulta(() => modulosApi.listar(filtros), [filtros.buscar, filtros.estado, filtros.page]);
+    const { datos, cargando, error } = useConsulta('modulos.lista', () => modulosApi.listar(filtros), [filtros.buscar, filtros.estado, filtros.page]);
 
     return (
         <>
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="text-unexo mb-0">Módulos</h2>
-                    <small className="text-secondary">{datos?.meta.total ?? 0} módulo(s) en el catálogo</small>
+                    <small className="text-secondary">{datos ? datos.meta.total : '…'} módulo(s) en el catálogo</small>
                 </div>
                 <Link to="/modulos/nuevo" className="btn btn-primary">
                     <i className="bi bi-plus-lg me-1" />

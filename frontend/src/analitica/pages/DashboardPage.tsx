@@ -29,8 +29,8 @@ const NOMBRES_ROL: Record<string, string> = {
 export function DashboardPage() {
     const { tienePermiso } = useAuth();
     const verPagos = tienePermiso('pagos.gestionar');
-    const { datos, cargando, error, recargar } = useConsulta(() => analiticaApi.resumen(), []);
-    const pagos = useConsulta(() => (verPagos ? analiticaApi.estadisticasPagos() : Promise.resolve(null)), [verPagos]);
+    const { datos, cargando, error, recargar } = useConsulta('analitica.resumen', () => analiticaApi.resumen(), []);
+    const pagos = useConsulta('analitica.pagos', () => (verPagos ? analiticaApi.estadisticasPagos() : Promise.resolve(null)), [verPagos]);
 
     return (
         <>

@@ -14,7 +14,7 @@ export function CohorteDetallePage() {
     const navegar = useNavigate();
     const { pathname } = useLocation();
     const [enviando, setEnviando] = useState(false);
-    const { datos, cargando, error, recargar } = useConsulta(() => cohortesApi.obtener(id), [id]);
+    const { datos, cargando, error, recargar } = useConsulta('cohortes.detalle', () => cohortesApi.obtener(id), [id]);
 
     if (cargando && !datos) {
         return <Cargando />;

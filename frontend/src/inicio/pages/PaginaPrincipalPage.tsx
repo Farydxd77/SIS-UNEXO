@@ -8,7 +8,7 @@ import { CursoImagen } from '@/inicio/components/CursoImagen';
 /** Pagina principal publica: mismo diseno que inicio.blade.php. */
 export function PaginaPrincipalPage() {
     const { estado, usuario } = useAuth();
-    const { datos, cargando, error } = useConsulta(() => inicioApi.paginaPrincipal(), []);
+    const { datos, cargando, error } = useConsulta('inicio.pagina-principal', () => inicioApi.paginaPrincipal(), []);
     const programas = datos?.programas ?? [];
     const proximasCohortes = datos?.proximas_cohortes ?? [];
 

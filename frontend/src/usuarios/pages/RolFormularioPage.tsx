@@ -16,7 +16,7 @@ export function RolFormularioPage() {
     const editando = id !== undefined;
     const navegar = useNavigate();
 
-    const { datos: rol, cargando, error: errorCarga } = useConsulta(() => (editando ? rolesApi.obtener(Number(id)) : Promise.resolve(null)), [id]);
+    const { datos: rol, cargando, error: errorCarga } = useConsulta('roles.detalle', () => (editando ? rolesApi.obtener(Number(id)) : Promise.resolve(null)), [id]);
 
     const [datos, setDatos] = useState<DatosRol>({ nombre: '', descripcion: '' });
     const [errores, setErrores] = useState<Errores<DatosRol>>({});

@@ -44,8 +44,8 @@ export function InscribirPage() {
     const cohortePreseleccionada = parametros.get('cohorte') ?? '';
     const destinoElegido = Object.fromEntries(Object.entries({ grupo: grupoPreseleccionado, cohorte: cohortePreseleccionada }).filter(([, valor]) => valor !== ''));
 
-    const { datos: busqueda, cargando, error } = useConsulta(() => resolverBusqueda(buscar, documentoElegido), [buscar, documentoElegido]);
-    const { datos: opciones } = useConsulta(() => matriculasApi.opciones(), []);
+    const { datos: busqueda, cargando, error } = useConsulta('matriculas.busqueda', () => resolverBusqueda(buscar, documentoElegido), [buscar, documentoElegido]);
+    const { datos: opciones } = useConsulta('matriculas.opciones', () => matriculasApi.opciones(), []);
 
     const [texto, setTexto] = useState(buscar || documentoElegido);
     const [documentoNuevo, setDocumentoNuevo] = useState(/\d/.test(buscar) ? buscar : '');

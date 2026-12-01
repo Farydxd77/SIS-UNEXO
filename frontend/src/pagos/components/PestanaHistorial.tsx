@@ -9,7 +9,7 @@ import type { EstadoPago } from '../tipos';
 export function PestanaHistorial({ version }: { version: number }) {
     const [pagina, setPagina] = useState(1);
     const [estado, setEstado] = useState<'' | EstadoPago>('');
-    const { datos, cargando, error } = useConsulta(() => misPagosApi.historial(pagina, estado), [pagina, estado, version]);
+    const { datos, cargando, error } = useConsulta('mis-pagos.historial', () => misPagosApi.historial(pagina, estado), [pagina, estado, version]);
 
     return (
         <>

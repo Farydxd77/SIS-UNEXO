@@ -17,7 +17,7 @@ const iconosMetodo: Record<TipoMetodo, string> = {
 export function TransaccionesAdmin() {
     const [borrador, setBorrador] = useState<FiltrosTransacciones>(sinFiltros);
     const [filtros, setFiltros] = useState<FiltrosTransacciones>(sinFiltros);
-    const { datos, cargando, error } = useConsulta(() => administrarPagosApi.transacciones(filtros), [filtros]);
+    const { datos, cargando, error } = useConsulta('pagos.transacciones', () => administrarPagosApi.transacciones(filtros), [filtros]);
     const hayFiltros = filtros.buscar !== '' || filtros.estado !== '' || filtros.tipo !== '' || filtros.desde !== '' || filtros.hasta !== '';
 
     return (

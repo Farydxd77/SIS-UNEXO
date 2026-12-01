@@ -38,7 +38,7 @@ interface Props {
 }
 
 export function PestanaPagar({ metodos, alPagar, irAMetodos }: Props) {
-    const matriculas = useConsulta(() => misPagosApi.matriculasPorPagar(), []);
+    const matriculas = useConsulta('mis-pagos.por-pagar', () => misPagosApi.matriculasPorPagar(), []);
     const predeterminado = metodos?.find((m) => m.predeterminado) ?? metodos?.[0];
     const [datos, setDatos] = useState<Formulario>({ modo: 'concepto', metodo_pago_id: '', matricula_id: '', concepto: '', monto: '' });
     const [errores, setErrores] = useState<Errores<Formulario>>({});

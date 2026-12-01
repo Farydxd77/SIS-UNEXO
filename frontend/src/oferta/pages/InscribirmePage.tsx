@@ -32,7 +32,7 @@ export function InscribirmePage() {
     const tipo = consulta.get('tipo') === 'modulo' ? 'modulo' : 'programa';
     const id = Number(consulta.get('id'));
 
-    const { datos, cargando, error } = useConsulta(
+    const { datos, cargando, error } = useConsulta('oferta.inscribirme', 
         async () => {
             const [oferta, pasarela] = await Promise.all([ofertaApi.obtener(), inscripcionApi.pasarela()]);
             const metodos = pasarela === 'simulada' ? (await misPagosApi.metodos()).filter((m) => m.activo) : [];

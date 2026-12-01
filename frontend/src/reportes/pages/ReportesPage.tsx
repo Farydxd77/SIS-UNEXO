@@ -46,8 +46,8 @@ export function ReportesPage() {
     const [descargando, setDescargando] = useState(false);
     const [errorDescarga, setErrorDescarga] = useState<string | null>(null);
 
-    const opciones = useConsulta(() => reportesApi.opciones(), []);
-    const { datos, cargando, error } = useConsulta(() => reportesApi.generar(tipo, filtros), [tipo, filtros]);
+    const opciones = useConsulta('reportes.opciones', () => reportesApi.opciones(), []);
+    const { datos, cargando, error } = useConsulta('reportes.generar', () => reportesApi.generar(tipo, filtros), [tipo, filtros]);
 
     const cambiarTipo = (nuevo: TipoReporte) => {
         setTipo(nuevo);

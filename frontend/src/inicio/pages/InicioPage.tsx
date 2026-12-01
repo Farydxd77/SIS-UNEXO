@@ -9,7 +9,7 @@ import { AreaEstudiante } from '@/inicio/components/AreaEstudiante';
  * (docente, estudiante o el aviso de cuenta sin rol).
  */
 export function InicioPage() {
-    const { datos, cargando, error } = useConsulta(() => inicioApi.areaPersonal(), []);
+    const { datos, cargando, error } = useConsulta('inicio.area-personal', () => inicioApi.areaPersonal(), []);
 
     if (cargando && !datos) {
         return <Cargando />;

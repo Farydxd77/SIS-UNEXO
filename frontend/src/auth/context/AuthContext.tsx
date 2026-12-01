@@ -3,6 +3,7 @@ import { authApi, type Credenciales } from '@/api/auth';
 import { api, EVENTO_SESION_EXPIRADA } from '@/api/cliente';
 import type { ItemMenu, NombreRol, Usuario } from '@/api/tipos';
 import { borrarToken, guardarToken, leerToken } from '@/lib/almacenamiento';
+import { limpiarConsultas } from '@/shared/consultas/clienteConsultas';
 
 export type EstadoSesion = 'verificando' | 'autenticado' | 'invitado';
 
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const limpiar = useCallback(() => {
         borrarToken();
+        limpiarConsultas();
         setUsuario(null);
         setMenu([]);
         setEstado('invitado');
@@ -64,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         async (credenciales: Credenciales) => {
             const { token, usuario: datos } = await authApi.login(credenciales);
             guardarToken(token, credenciales.recordarme ?? false);
+            limpiarConsultas();
             setUsuario(datos);
             setMenu(await cargarMenu().catch(() => []));
             setEstado('autenticado');

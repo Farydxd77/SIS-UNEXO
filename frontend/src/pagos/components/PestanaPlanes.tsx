@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function PestanaPlanes({ metodos, alPagar }: Props) {
-    const { datos: planes, cargando, error, recargar } = useConsulta(() => misPagosApi.planes(), []);
+    const { datos: planes, cargando, error, recargar } = useConsulta('mis-pagos.planes', () => misPagosApi.planes(), []);
     const [aPagar, setAPagar] = useState<{ plan: PlanPago; cuota: Cuota } | null>(null);
     const [metodoId, setMetodoId] = useState('');
     const [errorPago, setErrorPago] = useState<string | null>(null);

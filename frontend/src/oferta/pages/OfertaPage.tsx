@@ -25,7 +25,7 @@ function limitar(texto: string | null, largo = 120): string {
 
 /** Oferta academica (oferta/index): programas completos y modulos sueltos con inscripciones abiertas. */
 export function OfertaPage() {
-    const { datos, cargando, error } = useConsulta(() => ofertaApi.obtener(), []);
+    const { datos, cargando, error } = useConsulta('oferta', () => ofertaApi.obtener(), []);
     const { tienePermiso } = useAuth();
     const [consulta] = useSearchParams();
     // El estudiante puede inscribirse y pagar en linea desde aqui.

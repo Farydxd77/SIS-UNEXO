@@ -15,7 +15,7 @@ interface FormularioTelefono extends Record<string, string> {
 export function CuentaPage() {
     const { refrescar } = useAuth();
     const navegar = useNavigate();
-    const { datos: cuenta, cargando, error, recargar } = useConsulta(() => cuentaApi.ver(), []);
+    const { datos: cuenta, cargando, error, recargar } = useConsulta('cuenta', () => cuentaApi.ver(), []);
     const [formulario, setFormulario] = useState<FormularioTelefono>({ telefono: '' });
     const [errores, setErrores] = useState<Errores<FormularioTelefono>>({});
     const [errorGeneral, setErrorGeneral] = useState<string | null>(null);

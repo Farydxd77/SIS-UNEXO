@@ -21,8 +21,8 @@ export function UsuariosPage() {
     };
     const hayFiltros = filtros.buscar !== '' || filtros.rol !== '' || filtros.estado !== '';
 
-    const { datos, cargando, error, recargar } = useConsulta(() => usuariosApi.listar(filtros), [parametros.toString()]);
-    const { datos: roles } = useConsulta(() => rolesApi.opciones(), []);
+    const { datos, cargando, error, recargar } = useConsulta('usuarios.lista', () => usuariosApi.listar(filtros), [parametros.toString()]);
+    const { datos: roles } = useConsulta('roles.opciones', () => rolesApi.opciones(), []);
 
     const alFiltrar = (evento: FormEvent<HTMLFormElement>) => {
         evento.preventDefault();
@@ -75,7 +75,7 @@ export function UsuariosPage() {
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="mb-0">Usuarios</h2>
-                    <small className="text-secondary">{datos?.meta.total ?? 0} usuario(s)</small>
+                    <small className="text-secondary">{datos ? datos.meta.total : '…'} usuario(s)</small>
                 </div>
                 <Link to="/usuarios/nuevo" className="btn btn-primary">
                     <i className="bi bi-plus-lg me-1"></i>Nuevo usuario

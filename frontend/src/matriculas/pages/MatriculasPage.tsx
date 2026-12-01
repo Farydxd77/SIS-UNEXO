@@ -20,11 +20,11 @@ export function MatriculasPage() {
     const [filtros, setFiltros] = useState({ buscar, grupo: grupoId, estado });
     useEffect(() => setFiltros({ buscar, grupo: grupoId, estado }), [buscar, grupoId, estado]);
 
-    const { datos, cargando, error, recargar } = useConsulta(
+    const { datos, cargando, error, recargar } = useConsulta('matriculas.lista', 
         () => matriculasApi.listar({ buscar, estado, grupo_id: grupoId, page: pagina }),
         [buscar, estado, grupoId, pagina],
     );
-    const { datos: opciones } = useConsulta(() => matriculasApi.opciones(), []);
+    const { datos: opciones } = useConsulta('matriculas.opciones', () => matriculasApi.opciones(), []);
 
     const alFiltrar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -48,7 +48,7 @@ export function MatriculasPage() {
             <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="text-unexo mb-0">Matrículas</h2>
-                    <small className="text-secondary">{datos?.meta.total ?? 0} matrícula(s). Nunca se borran: se retiran o se anulan.</small>
+                    <small className="text-secondary">{datos ? datos.meta.total : '…'} matrícula(s). Nunca se borran: se retiran o se anulan.</small>
                 </div>
                 <Link to="/matriculas/nueva" className="btn btn-unexo">
                     + Inscribir

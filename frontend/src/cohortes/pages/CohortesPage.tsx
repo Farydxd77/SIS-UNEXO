@@ -21,7 +21,7 @@ export function CohortesPage() {
     const [programa, setPrograma] = useState(programaId);
     const [estadoElegido, setEstadoElegido] = useState(estado);
     const { opciones } = useOpcionesPlanificacion();
-    const { datos, cargando, error } = useConsulta(
+    const { datos, cargando, error } = useConsulta('cohortes.lista', 
         () => cohortesApi.listar({ vista: historial ? 'historial' : '', programa: programaId, estado, page: pagina }),
         [historial, programaId, estado, pagina],
     );
@@ -54,8 +54,8 @@ export function CohortesPage() {
                     <h2 className="text-unexo mb-0">{historial ? 'Historial de cohortes' : 'Cohortes vigentes'}</h2>
                     <small className="text-secondary">
                         {historial
-                            ? `${datos?.totales.historial ?? 0} cohorte(s) finalizadas o canceladas, con sus resultados`
-                            : `${datos?.totales.vigentes ?? 0} cohorte(s) · cada cohorte es una edición de un programa`}
+                            ? `${datos ? datos.totales.historial : '…'} cohorte(s) finalizadas o canceladas, con sus resultados`
+                            : `${datos ? datos.totales.vigentes : '…'} cohorte(s) · cada cohorte es una edición de un programa`}
                     </small>
                 </div>
                 <Link to="/cohortes/nueva" className="btn btn-primary">

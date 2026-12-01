@@ -9,7 +9,7 @@ import type { Rol } from '@/usuarios/tipos';
 
 /** Replica resources/views/roles/index.blade.php y agrega debajo la matriz de acceso. */
 export function RolesPage() {
-    const { datos: matriz, cargando, error, recargar } = useConsulta(() => rolesApi.matriz(), []);
+    const { datos: matriz, cargando, error, recargar } = useConsulta('roles.matriz', () => rolesApi.matriz(), []);
     const navegar = useNavigate();
     const ubicacion = useLocation();
 
@@ -34,7 +34,7 @@ export function RolesPage() {
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 className="mb-0">Roles</h2>
-                    <small className="text-secondary">{roles.length} rol(es) en el sistema</small>
+                    <small className="text-secondary">{matriz ? roles.length : '…'} rol(es) en el sistema</small>
                 </div>
                 <Link to="/roles/nuevo" className="btn btn-primary">
                     <i className="bi bi-plus-lg me-1"></i>Nuevo rol

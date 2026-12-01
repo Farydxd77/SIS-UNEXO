@@ -15,7 +15,7 @@ export function PlanesAdmin() {
     const [pagina, setPagina] = useState(1);
     const [estado, setEstado] = useState<'' | EstadoPlan>('');
     const [usuario, setUsuario] = useState<UsuarioResumen | null>(null);
-    const { datos, cargando, error, recargar } = useConsulta(
+    const { datos, cargando, error, recargar } = useConsulta('pagos.planes', 
         () => administrarPagosApi.planes(pagina, estado, usuario?.id),
         [pagina, estado, usuario?.id],
     );

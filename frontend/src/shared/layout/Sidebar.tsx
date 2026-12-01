@@ -26,7 +26,7 @@ export function Sidebar({ abierto, alCerrar }: { abierto: boolean; alCerrar: () 
     const { areaActual, subActual } = useNavegacion();
     const { pathname } = useLocation();
     const verCursos = tienePermiso('cursos.ver');
-    const { datos: cursos } = useConsulta(() => (verCursos ? cargarCursosEnMarcha() : Promise.resolve([])), [verCursos]);
+    const { datos: cursos } = useConsulta('menu.cursos-en-marcha', () => (verCursos ? cargarCursosEnMarcha() : Promise.resolve([])), [verCursos]);
 
     const principal = menu.filter((item) => item.seccion === 'principal');
     const administracion = menu.filter((item) => item.seccion === 'administracion');

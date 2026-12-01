@@ -7,7 +7,7 @@ import { fechaHora, mayusculaInicial } from '@/usuarios/formato';
 /** Replica resources/views/usuarios/show.blade.php. */
 export function UsuarioDetallePage() {
     const { id } = useParams();
-    const { datos: usuario, error } = useConsulta(() => usuariosApi.obtener(Number(id)), [id]);
+    const { datos: usuario, error } = useConsulta('usuarios.detalle', () => usuariosApi.obtener(Number(id)), [id]);
 
     if (error) {
         return <Alerta tipo="peligro">{error}</Alerta>;

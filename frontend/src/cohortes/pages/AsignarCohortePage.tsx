@@ -30,7 +30,7 @@ export function AsignarCohortePage() {
     const navegar = useNavigate();
     const { pathname } = useLocation();
     const { opciones } = useOpcionesPlanificacion();
-    const { datos, cargando, error } = useConsulta(() => cohortesApi.asignacion(id), [id]);
+    const { datos, cargando, error } = useConsulta('cohortes.asignacion', () => cohortesApi.asignacion(id), [id]);
     const [filas, setFilas] = useState<Record<number, FilaAsignacion>>({});
     const [abrirConvocatoria, setAbrirConvocatoria] = useState(false);
     const [errores, setErrores] = useState<Record<string, string>>({});

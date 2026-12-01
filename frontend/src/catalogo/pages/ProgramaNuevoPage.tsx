@@ -7,7 +7,7 @@ import { FormularioPrograma } from '../components/FormularioPrograma';
 /** Nuevo programa (programas/create): datos y modulos en la misma pantalla. */
 export function ProgramaNuevoPage() {
     const navegar = useNavigate();
-    const { datos: catalogo, cargando, error } = useConsulta(() => modulosApi.opciones(), []);
+    const { datos: catalogo, cargando, error } = useConsulta('modulos.opciones', () => modulosApi.opciones(), []);
 
     return (
         <>

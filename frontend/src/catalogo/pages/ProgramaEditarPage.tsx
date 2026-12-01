@@ -12,7 +12,7 @@ export function ProgramaEditarPage() {
     const navegar = useNavigate();
     const ubicacion = useLocation();
     // Cada guardado vuelve a esta misma pantalla: se recargan programa y catalogo.
-    const consulta = useConsulta(() => Promise.all([programasApi.obtener(id), modulosApi.opciones()]), [id, ubicacion.key]);
+    const consulta = useConsulta('programas.edicion', () => Promise.all([programasApi.obtener(id), modulosApi.opciones()]), [id, ubicacion.key]);
     const { enviando, cambiarEstado } = useCambioEstado((destino) => programasApi.cambiarEstado(id, destino), () => undefined);
 
     if (consulta.cargando) {

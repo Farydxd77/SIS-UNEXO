@@ -11,7 +11,7 @@ import { formatoMonto } from '../utilidades';
 /** Detalle del modulo (modulos/show): en que programas esta y que grupos se abrieron de el. */
 export function ModuloDetallePage() {
     const id = Number(useParams().id);
-    const consulta = useConsulta(() => modulosApi.obtener(id), [id]);
+    const consulta = useConsulta('modulos.detalle', () => modulosApi.obtener(id), [id]);
     const [actualizado, setActualizado] = useState<Modulo | null>(null);
     const modulo = actualizado?.id === id ? actualizado : consulta.datos;
     const { enviando, cambiarEstado } = useCambioEstado((destino) => modulosApi.cambiarEstado(id, destino), setActualizado);

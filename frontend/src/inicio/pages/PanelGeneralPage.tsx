@@ -40,7 +40,7 @@ const AREAS: [string, string, string, [string, string][]][] = [
 
 /** Panel general del administrador: mismo diseno que dashboard/administrador.blade.php. */
 export function PanelGeneralPage() {
-    const { datos, cargando, error } = useConsulta(() => inicioApi.panelGeneral(), []);
+    const { datos, cargando, error } = useConsulta('inicio.panel-general', () => inicioApi.panelGeneral(), []);
 
     if (cargando && !datos) {
         return <Cargando />;

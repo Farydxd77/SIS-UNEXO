@@ -1,37 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { mensajeDeError } from '@/lib/errores';
 
 /**
- * Carga datos de la API y expone { datos, cargando, error, recargar }.
- * Se vuelve a ejecutar cuando cambian las dependencias (filtros, pagina...).
+ * Carga datos de la API a traves de la cache de TanStack Query y expone
+ * { datos, cargando, actualizando, error, recargar }.
  *
- *   const { datos, cargando, error, recargar } = useConsulta(() => usuariosApi.listar(filtros), [filtros]);
+ *   const { datos, cargando } = useConsulta('usuarios', () => usuariosApi.listar(filtros), [filtros]);
+ *
+ * - `clave` + `dependencias` identifican la consulta en la cache: si ya se pidio
+ *   antes (en esta pestaña, aunque se haya hecho F5) se muestra al instante.
+ * - `cargando` solo es true cuando todavia no hay ningun dato que mostrar.
+ * - `actualizando` es true mientras se refresca por detras.
+ * - Al cambiar filtros o pagina se sigue mostrando lo anterior hasta que llega lo nuevo.
  */
-export function useConsulta<T>(cargar: () => Promise<T>, dependencias: unknown[] = []) {
-    const [datos, setDatos] = useState<T | null>(null);
-    const [cargando, setCargando] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const cargarRef = useRef(cargar);
-    cargarRef.current = cargar;
-    const [version, setVersion] = useState(0);
+export function useConsulta<T>(clave: string, cargar: () => Promise<T>, dependencias: unknown[] = []) {
+    const consulta = useQuery({
+        queryKey: [clave, ...dependencias],
+        queryFn: cargar,
+        placeholderData: keepPreviousData,
+    });
+    const { refetch } = consulta;
 
-    useEffect(() => {
-        let vigente = true;
-        setCargando(true);
-        setError(null);
+    const recargar = useCallback(() => {
+        void refetch();
+    }, [refetch]);
 
-        cargarRef
-            .current()
-            .then((resultado) => vigente && setDatos(resultado))
-            .catch((e) => vigente && setError(mensajeDeError(e)))
-            .finally(() => vigente && setCargando(false));
-
-        return () => {
-            vigente = false;
-        };
-    }, [...dependencias, version]);
-
-    const recargar = useCallback(() => setVersion((v) => v + 1), []);
-
-    return { datos, cargando, error, recargar };
+    return {
+        datos: (consulta.data ?? null) as T | null,
+        cargando: consulta.isPending,
+        actualizando: consulta.isFetching,
+        error: consulta.error ? mensajeDeError(consulta.error) : null,
+        recargar,
+    };
 }

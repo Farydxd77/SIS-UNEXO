@@ -61,8 +61,8 @@ export function UsuarioFormularioPage() {
     const editando = id !== undefined;
     const navegar = useNavigate();
 
-    const { datos: usuario, cargando, error: errorCarga } = useConsulta(() => (editando ? usuariosApi.obtener(Number(id)) : Promise.resolve(null)), [id]);
-    const { datos: roles } = useConsulta(() => rolesApi.opciones(), []);
+    const { datos: usuario, cargando, error: errorCarga } = useConsulta('usuarios.detalle', () => (editando ? usuariosApi.obtener(Number(id)) : Promise.resolve(null)), [id]);
+    const { datos: roles } = useConsulta('roles.opciones', () => rolesApi.opciones(), []);
 
     const [datos, setDatos] = useState<DatosUsuario>(VACIO);
     const [errores, setErrores] = useState<Errores<DatosUsuario>>({});

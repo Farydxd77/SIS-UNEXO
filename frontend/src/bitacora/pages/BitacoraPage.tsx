@@ -27,8 +27,8 @@ export function BitacoraPage() {
     const [errores, setErrores] = useState<Errores<FiltrosBitacora>>({});
     const idBuscar = useId();
 
-    const resumen = useConsulta(() => bitacoraApi.resumen(), []);
-    const registros = useConsulta(
+    const resumen = useConsulta('bitacora.resumen', () => bitacoraApi.resumen(), []);
+    const registros = useConsulta('bitacora.registros', 
         () =>
             bitacoraApi.listar(filtros, pagina).catch((error) => {
                 // Si el servidor rechaza un filtro, se muestra junto al campo.

@@ -20,8 +20,8 @@ const pestanas: { id: Pestana; texto: string; icono: string }[] = [
 export function PagosPage() {
     const [activa, setActiva] = useState<Pestana>('metodos');
     const [version, setVersion] = useState(0);
-    const metodos = useConsulta(() => misPagosApi.metodos(), []);
-    const resumen = useConsulta(() => misPagosApi.resumen(), [version]);
+    const metodos = useConsulta('mis-pagos.metodos', () => misPagosApi.metodos(), []);
+    const resumen = useConsulta('mis-pagos.resumen', () => misPagosApi.resumen(), [version]);
     const alPagar = () => setVersion((v) => v + 1);
     const proxima = resumen.datos?.proxima_cuota;
 
@@ -40,7 +40,7 @@ export function PagosPage() {
                     icono="bi-check2-circle"
                     titulo="Total pagado"
                     valor={formatearMoneda(resumen.datos?.total_pagado ?? 0)}
-                    detalle={`${resumen.datos?.cantidad_pagos ?? 0} pago(s) aprobado(s)`}
+                    detalle={`${resumen.datos ? resumen.datos.cantidad_pagos : '…'} pago(s) aprobado(s)`}
                 />
                 <Indicador
                     icono="bi-hourglass-split"

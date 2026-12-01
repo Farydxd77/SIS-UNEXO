@@ -11,7 +11,7 @@ import { useConsulta } from '@/shared/hooks/useConsulta';
 export function CohorteEditarPage() {
     const id = Number(useParams().id);
     const navegar = useNavigate();
-    const { datos, cargando, error } = useConsulta(() => cohortesApi.obtener(id), [id]);
+    const { datos, cargando, error } = useConsulta('cohortes.detalle', () => cohortesApi.obtener(id), [id]);
     const [nombre, setNombre] = useState('');
     const [errorNombre, setErrorNombre] = useState<string | undefined>();
     const [errorGeneral, setErrorGeneral] = useState<string | null>(null);

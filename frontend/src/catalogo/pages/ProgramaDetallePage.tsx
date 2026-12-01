@@ -12,7 +12,7 @@ import { formatoMonto } from '../utilidades';
 /** Ficha del programa (programas/show): sus modulos en orden, su estado y sus cohortes. */
 export function ProgramaDetallePage() {
     const id = Number(useParams().id);
-    const consulta = useConsulta(() => programasApi.obtener(id), [id]);
+    const consulta = useConsulta('programas.detalle', () => programasApi.obtener(id), [id]);
     const [actualizado, setActualizado] = useState<Programa | null>(null);
     const programa = actualizado?.id === id ? actualizado : consulta.datos;
     const { enviando, cambiarEstado } = useCambioEstado((destino) => programasApi.cambiarEstado(id, destino), setActualizado);
